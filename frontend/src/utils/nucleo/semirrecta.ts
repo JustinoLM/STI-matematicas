@@ -7,6 +7,7 @@
  * coordenadas fijo (viewBox). El componente Semirrecta.tsx solo dibuja.
  *
  * Como en Panamáticas: una marca por número; números de 1 en 1 hasta 20 y de 10 en 10 hasta 99;
+ * con 3 cifras (2.º), una marca cada 1, 10 o 100 y números cada 10 o cada 100;
  * sobre cada arco el conteo acumulado (1, 2, 3… o 5, 10, 15…).
  */
 
@@ -88,7 +89,7 @@ function escalaYMarcas(p: SemirrectaCualquiera, ocultas: number[] = []) {
   const paso = Math.max(p.marcas_cada, 1);
   for (let v = p.desde; v <= p.hasta; v += paso) {
     const conNumero = v % p.etiquetas_cada === 0;
-    marcas.push({ valor: v, x: xDe(v), etiqueta: conNumero && !ocultas.includes(v), larga: conNumero || v % 10 === 0 });
+    marcas.push({ valor: v, x: xDe(v), etiqueta: conNumero && !ocultas.includes(v), larga: conNumero || v % (paso >= 10 ? 5 * paso : 10) === 0 });
   }
   return { unidad, xDe, marcas };
 }

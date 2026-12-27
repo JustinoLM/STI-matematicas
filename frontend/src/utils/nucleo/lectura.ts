@@ -6,7 +6,7 @@
  * con el tema del estudiante, y la voz lee el enunciado, la instrucción y la expresión.
  */
 
-import type { Hueco, Problema, Segmento } from '@/types/nucleo';
+import type { Hueco, Problema, ProblemaExpresion, Segmento } from '@/types/nucleo';
 import { textoEnunciado } from './plantillas';
 
 const SIMBOLOS_LEIDOS: Record<string, string> = {
@@ -19,6 +19,8 @@ const SIMBOLOS_LEIDOS: Record<string, string> = {
   '<': 'es menor que',
   '>': 'es mayor que',
   '→': 'está en la flecha',
+  '(': ', entre paréntesis,',
+  ')': ',',
 };
 
 const RELACIONES = new Set(['<', '>', '=']);
@@ -36,6 +38,10 @@ function esFlecha(h: Hueco): boolean {
   return h.tipo === 'opcion' && h.opciones.every(o => /^[A-Z]$/.test(o.texto));
 }
 
+function tieneParentesis(p: ProblemaExpresion): boolean {
+  return p.segmentos.some(s => s.tipo === 'simbolo' && s.simbolo === '(');
+}
+
 export function instruccion(p: Problema): string {
   if (p.forma === 'ordenar') {
     return p.ascendente ? 'Ordena los números de menor a mayor.' : 'Ordena los números de mayor a menor.';
@@ -50,10 +56,18 @@ export function instruccion(p: Problema): string {
   const verbo = arrastra ? 'Arrastra' : 'Escribe';
   const pres = p.presentacion;
   if (pres?.tipo === 'conteo') return `Cuenta. ${verbo} el número.`;
+  if (pres?.tipo === 'bloques') return `Cuenta las placas de 100, las barras de 10 y los cubos. ${verbo} el número.`;
+  if (pres?.tipo === 'columnas') {
+    const toca = pres.llevadas.length > 0 ? ' Si llevas 1, toca el recuadro de arriba.' : '';
+    return `Empieza por las unidades.${toca} ${verbo} el resultado.`;
+  }
   if (pres?.tipo === 'semirrecta' && pres.ejercicio === 'leer') return `${verbo} el número que señala la flecha.`;
   if (p.huecos.some(h => h.id.startsWith('termino'))) {
     return p.huecos.length > 1 ? `Completa la secuencia. ${verbo} los números que faltan.`
       : `Completa la secuencia. ${verbo} el número que falta.`;
+  }
+  if (tieneParentesis(p)) {
+    return `Suma primero lo que está entre paréntesis. ${verbo} los números que faltan.`;
   }
   if (p.huecos.some(h => h.id === 'paso')) return `Primero forma 10. ${verbo} los números que faltan.`;
   if (p.huecos.some(esHuecoDeSigno)) return `${verbo} los números y el signo que faltan.`;
@@ -90,7 +104,8 @@ export function textoParaLeer(p: Problema, temaId?: string | null): string {
     return `${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${p.numeros.join(', ')}.`;
   }
   const huecos = new Map(p.huecos.map(h => [h.id, h]));
-  const expresion = p.segmentos.map(s => leerSegmento(s, huecos)).join(' ');
+  let expresion = p.segmentos.map(s => leerSegmento(s, huecos)).join(' ');
+  if (tieneParentesis(p)) expresion = expresion.replace(/ ,/g, ',').replace(/^, /, '');
   const enunciado = textoEnunciado(p, temaId);
   return `${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${expresion}`;
 }

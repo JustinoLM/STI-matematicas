@@ -60,18 +60,23 @@ function PuntosSemirrecta({ presentacion, saltarin, respuesta }: Omit<Semirrecta
             className="fill-slate-800 font-semibold">{m.valor}</text>
         ))}
         {/* Números sin escribir: recuadros; el señalado lleva "?" (o la respuesta en la solución) */}
-        {g.casillas.map(c => (
+        {g.casillas.map(c => {
+          // En ubicar los tres números señalados están tapados; en la solución se ve el correcto
+          const resuelta = !leer && g.flechas.some(f => f.valor === c.valor && !!f.etiqueta && f.etiqueta === respuesta?.etiqueta);
+          const resaltada = leer ? c.senalada : resuelta;
+          return (
           <g key={`c${c.valor}`} data-testid="casilla-oculta">
             <rect x={c.x - g.anchoCasilla / 2} y={yNumero - 20} width={g.anchoCasilla} height={27} rx={6}
-              strokeWidth={2} strokeDasharray={c.senalada ? undefined : '4 3'}
-              className={c.senalada ? 'fill-orange-100 stroke-orange-500' : 'fill-white stroke-slate-400'} />
-            {c.senalada && (
+              strokeWidth={2} strokeDasharray={resaltada ? undefined : '4 3'}
+              className={resaltada ? 'fill-orange-100 stroke-orange-500' : 'fill-white stroke-slate-400'} />
+            {resaltada && (
               <text x={c.x} y={yNumero} textAnchor="middle" fontSize={NUMERO - 3} className="fill-slate-900 font-bold">
-                {respuesta?.valor ?? '?'}
+                {resuelta ? c.valor : respuesta?.valor ?? '?'}
               </text>
             )}
           </g>
-        ))}
+          );
+        })}
         {/* Flechas hacia abajo, hasta la marca */}
         {g.flechas.map(f => {
           const correcta = respuesta?.etiqueta !== undefined && respuesta.etiqueta === f.etiqueta;

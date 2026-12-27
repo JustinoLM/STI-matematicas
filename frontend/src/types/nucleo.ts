@@ -97,7 +97,28 @@ export interface PresentacionConteo {
   cantidades: number[];
 }
 
-export type Presentacion = PresentacionSemirrecta | PresentacionSemirrectaPuntos | PresentacionConteo;
+/** Bloques de base diez que se cuentan (fase 8a): también son el problema mismo */
+export interface PresentacionBloques {
+  tipo: 'bloques';
+  cantidades: number[];
+}
+
+/** Lugar de una cifra: centenas, decenas o unidades */
+export type Lugar = 'C' | 'D' | 'U';
+
+/** Suma o resta de dos números en columnas (fase 8a). El resultado es el único hueco. */
+export interface PresentacionColumnas {
+  tipo: 'columnas';
+  numeros: number[];
+  signo: string;
+  /** De izquierda a derecha */
+  columnas: Lugar[];
+  /** Columnas con recuadro para anotar la llevada; vacío si la lección nunca lleva */
+  llevadas: Lugar[];
+}
+
+export type Presentacion =
+  | PresentacionSemirrecta | PresentacionSemirrectaPuntos | PresentacionConteo | PresentacionBloques | PresentacionColumnas;
 
 export interface ProblemaExpresion extends ProblemaBase {
   forma: 'expresion';
@@ -188,6 +209,8 @@ export interface ResultadoRespuesta {
   problema_terminado: boolean;
   solucion: Record<string, unknown> | null;
   experiencia_ganada: number;
+  /** Puntos para la tienda (fase 8a): los de la práctica, sin el bono por dominar */
+  saldo_ganado?: number;
   evento_dominio: string | null;
   sesion_completada: boolean;
   diagnostico?: { terminado: boolean; avance: number } | null;

@@ -1,5 +1,5 @@
 """
-Reglas de error de los caminos naturales.suma y naturales.resta (1.º grado).
+Reglas de error de los caminos naturales.suma y naturales.resta (1.º y 2.º grado).
 
 Cada regla lee los datos del problema (comun.datos_naturales: números, signos y forma) y el hueco,
 y devuelve las respuestas que daría un estudiante con ese error. Se agrupan por familias y cada
@@ -18,7 +18,7 @@ Familias:
 Ejemplos: 3 + 2 → restó 1, contó uno de menos 4, de más 6, copió 3 o 2. 13 − 9 → restó el menor
 del mayor 16. 32 + 20 → sumó las decenas como unidades 34. 8 + 5 = 10 + _ → escribió el 5 o el 2.
 
-Las reglas de llevar y pedir prestado en columnas (2.º grado) se añadirán en la fase 8.
+Las reglas de llevar (2.º grado) están en reglas_llevar.py; las de pedir prestado llegan en la fase 8b.
 """
 
 from decimal import Decimal

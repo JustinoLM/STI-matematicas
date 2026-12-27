@@ -58,6 +58,10 @@ class ParametrosNucleo:
     xp_practica: int = 1                    # por problema terminado
     xp_acierto: int = 2                     # por problema resuelto al primer intento
     xp_bono_dominio: int = 50               # al dominar una lección por primera vez (también al confirmar un provisional)
+    # Saldo para la tienda (fase 8a, pregunta 16): igual que la experiencia de práctica, sin el bono
+    # por dominar. El diagnóstico no da saldo. Comprar baja el saldo, nunca la experiencia ni el nivel.
+    saldo_practica: int = 1                 # por problema terminado
+    saldo_acierto: int = 2                  # por problema resuelto al primer intento
     xp_bono_recuperada: float = 0.2         # al volver a dominarla tras un repaso fallido: esta parte del bono
 
     # --- Nivel de jugador (fase 7b): ver app/nucleo/motivacion.py ---
@@ -116,7 +120,7 @@ class ParametrosNucleo:
                 raise ValueError(f"{nombre} debe ser al menos 1")
         for nombre in ("nuevas_por_sesion", "problemas_extension", "problemas_refuerzo",
                        "dias_pausa_extension", "costo_pista_nivel_3", "xp_practica", "xp_acierto",
-                       "xp_bono_dominio", "diagnostico_problemas_desempate", "nivel_incremento"):
+                       "saldo_practica", "saldo_acierto", "xp_bono_dominio", "diagnostico_problemas_desempate", "nivel_incremento"):
             if getattr(self, nombre) < 0:
                 raise ValueError(f"{nombre} no puede ser negativo")
         if not 0 < self.medalla_hito_bronce < self.medalla_hito_plata < self.medalla_hito_oro <= 1:

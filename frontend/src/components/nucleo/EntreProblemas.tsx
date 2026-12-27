@@ -13,7 +13,9 @@ import { EFECTOS } from '@/types/shop';
 import type { Problema, ResultadoRespuesta } from '@/types/nucleo';
 import { vocabularioDelTema } from '@/utils/nucleo/plantillas';
 import { respuestasDesdeSolucion } from '@/utils/nucleo/respuestas';
+import { Bloques } from './Bloques';
 import { Expresion } from './Expresion';
+import { PuntosTienda } from './PuntosTienda';
 import { ListaCelebraciones } from './motivacion/Celebraciones';
 import { Semirrecta } from './Semirrecta';
 
@@ -50,6 +52,7 @@ export function EntreProblemas({ resultado, problema, onSiguiente }: EntreProble
           {resultado.experiencia_ganada > 0 && (
             <p className="text-2xl font-semibold text-slate-700">+{resultado.experiencia_ganada} de experiencia</p>
           )}
+          <PuntosTienda puntos={resultado.saldo_ganado} />
         </>
       ) : (
         <>
@@ -59,12 +62,16 @@ export function EntreProblemas({ resultado, problema, onSiguiente }: EntreProble
               respuesta={respuestaSemirrecta(resultado.solucion)}
               saltarin={vocabularioDelTema(temaActivoId).saltarin} />
           )}
+          {problema.forma === 'expresion' && problema.presentacion?.tipo === 'bloques' && (
+            <Bloques cantidad={problema.presentacion.cantidades[0]} />
+          )}
           {problema.forma === 'expresion' && resultado.solucion ? (
             <Expresion problema={problema} respuestas={respuestasDesdeSolucion(problema, resultado.solucion)} soloLectura />
           ) : problema.forma === 'ordenar' && Array.isArray(resultado.solucion?.orden) ? (
             <p className="text-5xl font-bold tracking-wide">{(resultado.solucion!.orden as string[]).join('  ')}</p>
           ) : null}
           <p className="text-2xl text-slate-600">¡Sigue practicando, lo vas a lograr!</p>
+          <PuntosTienda puntos={resultado.saldo_ganado} />
         </>
       )}
 

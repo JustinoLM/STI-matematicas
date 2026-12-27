@@ -28,6 +28,13 @@ from app.nucleo.lecciones.naturales.g1_u06_l05 import CompararHasta99
 from app.nucleo.lecciones.naturales.g1_u07_l01 import SumemosHasta99
 from app.nucleo.lecciones.naturales.g1_u07_l02 import RestemosHasta99
 from app.nucleo.lecciones.naturales.g1_u07_l03 import SemirrectaHasta99
+from app.nucleo.lecciones.naturales.g2_u01_l01 import ElNumero100
+from app.nucleo.lecciones.naturales.g2_u01_l02 import NumerosDe3Cifras
+from app.nucleo.lecciones.naturales.g2_u01_l04 import SemirrectaHasta999
+from app.nucleo.lecciones.naturales.g2_u01_l05 import CompararHasta999
+from app.nucleo.lecciones.naturales.g2_u02_l01 import SumemosLlevando2Cifras
+from app.nucleo.lecciones.naturales.g2_u02_l02 import CaracteristicasDeLaSuma
+from app.nucleo.lecciones.naturales.g2_u02_l03 import SumemosDe3Cifras
 
 GENERADORES: dict[str, GeneradorLeccion] = {
     g.leccion_id: g
@@ -55,6 +62,14 @@ GENERADORES: dict[str, GeneradorLeccion] = {
         SumemosHasta99(),
         RestemosHasta99(),
         SemirrectaHasta99(),
+        # 2.º grado: numeración hasta 999 y suma llevando (U1 y U2; fase 8a)
+        ElNumero100(),
+        NumerosDe3Cifras(),
+        SemirrectaHasta999(),
+        CompararHasta999(),
+        SumemosLlevando2Cifras(),
+        CaracteristicasDeLaSuma(),
+        SumemosDe3Cifras(),
     )
 }
 

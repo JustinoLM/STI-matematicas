@@ -197,6 +197,7 @@ class RespuestaOut(BaseModel):
     problema_terminado: bool
     solucion: Optional[dict[str, Any]] = None
     experiencia_ganada: int
+    saldo_ganado: int = Field(0, description="Puntos para la tienda (sin el bono por dominar; 0 en el diagnóstico)")
     evento_dominio: Optional[str] = None
     sesion_completada: bool
     diagnostico: Optional[DiagnosticoAvanceOut] = None

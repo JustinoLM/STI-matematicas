@@ -47,6 +47,9 @@ class GeneradorLeccion(ABC):
     # Paso de los números cercanos con que se completa el banco
     paso_cercano: ClassVar[Decimal] = Decimal(1)
 
+    # Códigos de los errores propios de la lección: el banco lleva al menos uno, si aplica
+    reglas_preferidas: ClassVar[frozenset[str]] = frozenset()
+
     # --- Lo propio de cada lección ---
 
     @abstractmethod
@@ -96,6 +99,7 @@ class GeneradorLeccion(ABC):
             rng=rng,
             es_valido=self.es_valido,
             paso=self.paso_cercano,
+            preferidas=self.reglas_preferidas,
         )
 
     def clasificar_error(self, problema: Problema, hueco_id: str, valor: Any) -> str:

@@ -5,12 +5,14 @@ Banco de opciones para arrastrar (docs/DISENO_MODULAR.md, sección 1 → Formas 
 - Las incorrectas salen de las reglas de error del camino (se eligen al azar entre las que
   dan valores distintos y válidos). Si no alcanzan, se completa con números cercanos a la
   respuesta correcta (±1, ±2… en pasos de `paso`), nunca inválidos para la lección.
+- `preferidas`: códigos de los errores propios de la lección (olvidar la llevada, el 0 intermedio…);
+  si alguno da una opción válida, al menos una de las incorrectas sale de ellos.
 - Cada opción guarda la regla de la que salió: elegirla ya indica el tipo de error.
 """
 
 import random
 from decimal import Decimal
-from typing import Callable, Optional, Sequence
+from typing import Callable, Collection, Optional, Sequence
 
 from app.nucleo.problema import OpcionBanco
 
@@ -26,6 +28,7 @@ def armar_banco(
     rng: random.Random,
     es_valido: Callable[[Decimal], bool],
     paso: Decimal = Decimal(1),
+    preferidas: Collection[str] = (),
 ) -> list[OpcionBanco]:
     if not MIN_OPCIONES <= cantidad <= MAX_OPCIONES:
         raise ValueError(f"El banco lleva entre {MIN_OPCIONES} y {MAX_OPCIONES} opciones")
@@ -38,9 +41,12 @@ def armar_banco(
         if valor != correcta and valor not in por_valor and es_valido(valor):
             por_valor[valor] = codigo
     faltan = cantidad - 1
-    elegidos: list[tuple[Decimal, Optional[str]]] = rng.sample(
-        list(por_valor.items()), min(faltan, len(por_valor))
-    )
+    elegidos: list[tuple[Decimal, Optional[str]]] = []
+    propias = [(v, c) for v, c in por_valor.items() if c in preferidas]
+    if propias:
+        elegidos.append(rng.choice(propias))
+        del por_valor[elegidos[0][0]]
+    elegidos += rng.sample(list(por_valor.items()), min(faltan - len(elegidos), len(por_valor)))
 
     # Números cercanos si las reglas no alcanzan
     usados = {correcta} | {v for v, _ in elegidos}

@@ -6,7 +6,7 @@ Flujo:
 1. iniciar_sesion: arma el plan con el reparto (o devuelve la sesión activa).
 2. siguiente: genera el problema del turno (o devuelve el que está pendiente).
 3. responder: corrige, registra el intento y sus eventos. Al terminar el problema (acierto o
-   intentos agotados) actualiza el dominio o la extensión, la experiencia y la asignación.
+   intentos agotados) actualiza el dominio o la extensión, la experiencia, el saldo y la asignación.
 4. pista: registra el nivel usado (el nivel 3 hace que el problema no cuente como acierto).
 
 Diagnóstico inicial (fase 7a): si le toca, iniciar_sesion arma una sesión de tipo "diagnostico"
@@ -74,6 +74,7 @@ from app.nucleo.servicios.grafo import cargar_grafo
 from app.nucleo.servicios.habilitacion import PISTAS_POR_DEFECTO
 from app.nucleo.servicios.motivacion import ServicioMotivacion
 from app.nucleo.validacion import RespuestaMalFormada
+from app.repositories.gamification_repository import GamificationRepository
 from app.services.school_service import Conflicto, NoEncontrado, SchoolService
 
 _INTENTOS_GENERAR_DISTINTO = 20
@@ -451,6 +452,7 @@ class ServicioPractica:
             "problema_terminado": terminado,
             "solucion": None,
             "experiencia_ganada": 0,
+            "saldo_ganado": 0,
             "evento_dominio": None,
             "sesion_completada": False,
             "celebraciones": [],
@@ -499,6 +501,7 @@ class ServicioPractica:
         xp = self._experiencia(ps, XP_PRACTICA, p.xp_practica, ahora)
         if correcto and numero == 1:
             xp += self._experiencia(ps, XP_ACIERTO, p.xp_acierto, ahora)
+        respuesta["saldo_ganado"] = await self._acreditar_saldo(ps, correcto and numero == 1)
 
         if ps.zona == ZONA_EXTENSION:
             await self._actualizar_extension(ps, ahora)
@@ -532,6 +535,18 @@ class ServicioPractica:
             problema_sesion_id=ps.id, primera_vez=primera_vez, fecha=ahora,
         ))
         return cantidad
+
+    async def _acreditar_saldo(self, ps: NucleoProblemaSesion, primer_intento: bool) -> int:
+        """Puntos para la tienda (pregunta 16): una transacción por problema terminado. No incluye el
+        bono por dominar, que solo cuenta para el nivel."""
+        p = await self.parametros()
+        puntos = p.saldo_practica + (p.saldo_acierto if primer_intento else 0)
+        if puntos:
+            titulo = (await self.db.get(LeccionCurricular, ps.leccion_id)).leccion_titulo
+            # sesion_id apunta a las sesiones de decimales: la del núcleo no va ahí
+            await GamificationRepository(self.db).acreditar_puntos(
+                ps.estudiante_id, puntos, f"Práctica: {titulo}"[:255])
+        return puntos
 
     async def _bono_dominio(self, ps: NucleoProblemaSesion, ahora: datetime) -> tuple[int, bool]:
         """El evento se registra cada vez que se domina la lección. Bono completo la primera vez

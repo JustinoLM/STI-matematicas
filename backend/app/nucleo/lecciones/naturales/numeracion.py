@@ -1,5 +1,6 @@
 """
 Lo común a las lecciones de numeración de 1.º grado (fase 5b): U2 L1–L2, U4 L1–L3 y U6 L1–L5.
+Las formas propias de los números de 3 cifras (2.º, fase 8a) están en tres_cifras.py.
 
 Panamáticas 1.º, unidades 2, 4 y 6. Cada forma arma su expresión con huecos (o las tarjetas de
 ordenar), su enunciado con plantilla y los datos internos que leen las reglas de error
@@ -115,7 +116,7 @@ def invertir(n: int) -> Optional[int]:
 
 
 # ---------------------------------------------------------------------------
-# Nombres de los números (0 a 99), como en Panamáticas
+# Nombres de los números (0 a 999), como en Panamáticas
 # ---------------------------------------------------------------------------
 
 _UNIDADES = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"]
@@ -126,11 +127,18 @@ _DIEZ_A_VEINTINUEVE = [
 ]
 _DECENAS = {3: "treinta", 4: "cuarenta", 5: "cincuenta", 6: "sesenta", 7: "setenta", 8: "ochenta",
             9: "noventa"}
+_CENTENAS = {1: "ciento", 2: "doscientos", 3: "trescientos", 4: "cuatrocientos", 5: "quinientos",
+             6: "seiscientos", 7: "setecientos", 8: "ochocientos", 9: "novecientos"}
 
 
 def nombre_numero(n: int) -> str:
-    if not 0 <= n <= 99:
-        raise ValueError("Solo números del 0 al 99")
+    if not 0 <= n <= 999:
+        raise ValueError("Solo números del 0 al 999")
+    if n == 100:
+        return "cien"
+    if n > 100:
+        c, resto = divmod(n, 100)
+        return _CENTENAS[c] if resto == 0 else f"{_CENTENAS[c]} {nombre_numero(resto)}"
     if n < 10:
         return _UNIDADES[n]
     if n < 30:
@@ -273,7 +281,7 @@ def comparar(a: int, b: int, *, con_enunciado: bool) -> PlanteoNum:
 
 def presentacion_puntos(ejercicio: str, *, desde: int, hasta: int, etiquetas_cada: int,
                         flechas: Sequence[tuple[int, Optional[str]]],
-                        ocultas: Sequence[int] = ()) -> dict[str, Any]:
+                        ocultas: Sequence[int] = (), marcas_cada: int = 1) -> dict[str, Any]:
     """Semirrecta con flechas que señalan números (leer o ubicar)."""
     if any(not desde <= v <= hasta for v, _ in flechas):
         raise ValueError("Las flechas no caben en el tramo visible")
@@ -282,7 +290,7 @@ def presentacion_puntos(ejercicio: str, *, desde: int, hasta: int, etiquetas_cad
         "ejercicio": ejercicio,
         "desde": desde,
         "hasta": hasta,
-        "marcas_cada": 1,
+        "marcas_cada": marcas_cada,
         "etiquetas_cada": etiquetas_cada,
         "flechas": [{"valor": v, "etiqueta": e} for v, e in flechas],
         "ocultas": sorted(ocultas),
@@ -401,7 +409,11 @@ class GeneradorNumeracion(GeneradorLeccion):
         if isinstance(problema, ProblemaOrdenar):
             return (forma == ORDENAR and len(set(problema.numeros)) == len(problema.numeros)
                     and self.rango_ok(d, forma))
-        return self.rango_ok(d, forma) and _coherente(problema)
+        return self.rango_ok(d, forma) and self.coherente(problema)
+
+    def coherente(self, problema: ProblemaExpresion) -> bool:
+        """¿Las respuestas correctas coinciden con los datos?"""
+        return _coherente(problema)
 
     def pista(self, problema: Problema, nivel: int) -> str:
         from app.nucleo.lecciones.naturales.pistas_numeracion import pista_numeracion

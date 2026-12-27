@@ -7,10 +7,13 @@ import { Home, RotateCcw, Trophy } from 'lucide-react';
 import type { Celebracion, ResultadoRespuesta } from '@/types/nucleo';
 import { BarraNivel } from './motivacion/Barras';
 import { ListaCelebraciones } from './motivacion/Celebraciones';
+import { PuntosTienda } from './PuntosTienda';
 
 export interface ResultadoProblema {
   correcto: boolean;
   experiencia: number;
+  /** Puntos para la tienda */
+  saldo?: number;
 }
 
 interface ResumenSesionProps {
@@ -24,6 +27,7 @@ interface ResumenSesionProps {
 export function ResumenSesion({ resultados, celebraciones = [], nivel, onInicio, onOtra }: ResumenSesionProps) {
   const bien = resultados.filter(r => r.correcto).length;
   const experiencia = resultados.reduce((s, r) => s + r.experiencia, 0);
+  const saldo = resultados.reduce((s, r) => s + (r.saldo ?? 0), 0);
   return (
     <div className="flex flex-col items-center gap-8 py-8 text-center" data-testid="resumen">
       <Trophy className="h-28 w-28 text-yellow-500 animate-in zoom-in duration-700" />
@@ -34,6 +38,7 @@ export function ResumenSesion({ resultados, celebraciones = [], nivel, onInicio,
         </p>
       )}
       {experiencia > 0 && <p className="text-2xl text-primary">+{experiencia} de experiencia</p>}
+      <PuntosTienda puntos={saldo} />
       <ListaCelebraciones celebraciones={celebraciones} grande={false} />
       {nivel && (
         <div className="w-full max-w-md">

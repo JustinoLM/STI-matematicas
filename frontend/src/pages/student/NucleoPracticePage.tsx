@@ -140,7 +140,7 @@ export function NucleoPracticePage() {
       }
       return;
     }
-    setResultados(r => [...r, { correcto: resultado.correcto === true, experiencia: resultado.experiencia_ganada }]);
+    setResultados(r => [...r, { correcto: resultado.correcto === true, experiencia: resultado.experiencia_ganada, saldo: resultado.saldo_ganado }]);
     if (resultado.celebraciones?.length) setCelebraciones(c => [...c, ...resultado.celebraciones!]);
     if (resultado.nivel) setNivel(resultado.nivel);
     setFase({ tipo: 'entre', resultado, problema });
@@ -151,6 +151,7 @@ export function NucleoPracticePage() {
       queryClient.invalidateQueries({ queryKey: CLAVE_ESTADO_NUCLEO });
       queryClient.invalidateQueries({ queryKey: CLAVE_PROGRESO_NUCLEO });
       queryClient.invalidateQueries({ queryKey: CLAVE_MEDALLAS_NUCLEO });
+      queryClient.invalidateQueries({ queryKey: ['saldo-estudiante'] });
       setFase({ tipo: 'resumen' });
     } else {
       cargarSiguiente(sesion.id);
@@ -161,6 +162,7 @@ export function NucleoPracticePage() {
     queryClient.invalidateQueries({ queryKey: CLAVE_ESTADO_NUCLEO });
     queryClient.invalidateQueries({ queryKey: CLAVE_PROGRESO_NUCLEO });
     queryClient.invalidateQueries({ queryKey: CLAVE_MEDALLAS_NUCLEO });
+    queryClient.invalidateQueries({ queryKey: ['saldo-estudiante'] });
     navigate('/student/dashboard');
   };
 

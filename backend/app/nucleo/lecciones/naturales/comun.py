@@ -1,5 +1,5 @@
 """
-Lo común a las lecciones de suma y resta con naturales (1.º grado).
+Lo común a las lecciones de suma y resta con naturales (1.º y 2.º grado).
 
 - Operaciones de izquierda a derecha con dos o tres números, y comprobaciones de rango:
   llevar, pedir prestado y cruzar la decena.
@@ -7,7 +7,10 @@ Lo común a las lecciones de suma y resta con naturales (1.º grado).
   - "calculo":  `a + b = _` o, con el signo oculto, `a _ b = c` (un hueco de opción por signo);
   - "faltante": `a + _ = c` (hueco en medio);
   - "pasos":    la estrategia del libro como huecos, por ejemplo `9 + 4 = 10 + _ = _`;
-  - "semirrecta" y "anotar": la presentación especial de la semirrecta (ver semirrecta()).
+  - "semirrecta" y "anotar": la presentación especial de la semirrecta (ver semirrecta());
+  - "conmutativa" y "asociativa": las características de la suma (2.º, U2 L2).
+- Columnas (fase 8a): no es otra forma sino otra presentación del cálculo de dos números
+  (ver columnas()). La expresión, el hueco, el banco y las reglas de error son los mismos.
 - GeneradorNaturales: la base de estos generadores. Cada lección solo da su planteo (números,
   signos, forma y situación del enunciado) y su comprobación de rango; la base arma la expresión,
   el enunciado, los íconos, comprueba que el signo oculto no sea ambiguo y da las pistas.
@@ -63,6 +66,11 @@ FALTANTE = "faltante"
 PASOS = "pasos"
 SEMIRRECTA = "semirrecta"   # resolver en la semirrecta: `a + b = _` con los saltos dibujados
 ANOTAR = "anotar"           # anotar la operación que muestran los saltos: `_ _ _ = _`
+CONMUTATIVA = "conmutativa"  # `26 + 41 = 41 + _`
+ASOCIATIVA = "asociativa"    # `29 + (8 + 2) = 29 + _ = _`
+
+# Formas que, con el signo oculto, pasan a cálculo: solo se pregunta el signo
+FORMAS_CON_SIGNO = (FALTANTE, PASOS, CONMUTATIVA, ASOCIATIVA)
 
 
 def hueco_operador(i: int) -> str:
@@ -227,6 +235,32 @@ def semirrecta(inicio: int, op: str, avance: int, salto: int, *, desde: int, has
 
 
 # ---------------------------------------------------------------------------
+# Columnas
+# ---------------------------------------------------------------------------
+
+LUGARES = ("U", "D", "C")   # de derecha a izquierda
+
+
+def columnas(numeros: Sequence[int], op: str, lugares: int, *, con_llevadas: bool) -> dict[str, Any]:
+    """Presentación en columnas: los dos números alineados, el signo a la izquierda y la raya.
+
+    `lugares` es cuántas columnas se dibujan (2: D y U; 3: C, D y U); lo fija la lección, no el
+    problema, para no revelar si el resultado pasa a las centenas. `con_llevadas` pone un recuadro
+    opcional sobre cada columna que puede recibir una llevada (todas menos las unidades), lleve o no
+    este problema: así tampoco revela nada, y se ve si el estudiante lleva sin que haga falta."""
+    if max(numeros) >= 10 ** lugares or not 2 <= lugares <= len(LUGARES):
+        raise ValueError("Los números no caben en las columnas")
+    nombres = list(LUGARES[:lugares])
+    return {
+        "tipo": "columnas",
+        "numeros": list(numeros),
+        "signo": op,
+        "columnas": nombres[::-1],
+        "llevadas": nombres[:0:-1] if con_llevadas else [],
+    }
+
+
+# ---------------------------------------------------------------------------
 # Base de los generadores de suma y resta
 # ---------------------------------------------------------------------------
 
@@ -247,6 +281,11 @@ class GeneradorNaturales(GeneradorLeccion):
     REGLAS: tuple = ()
     _MAX_REINTENTOS = 200
 
+    # Parte de los cálculos de dos números con el signo a la vista que se presentan en columnas
+    PROPORCION_COLUMNAS: float = 0.0
+    LUGARES_COLUMNAS: int = 2
+    CON_LLEVADAS: bool = False
+
     # --- Lo propio de cada lección ---
 
     def plantear(self, rng: random.Random, modos: ModosProblema) -> Planteo:   # pragma: no cover
@@ -260,12 +299,17 @@ class GeneradorNaturales(GeneradorLeccion):
     def generar(self, rng: random.Random, modos: ModosProblema) -> Problema:
         for _ in range(self._MAX_REINTENTOS):
             pl = self.plantear(rng, modos)
-            if not modos.mostrar_signo and pl.forma in (FALTANTE, PASOS):
+            if not modos.mostrar_signo and pl.forma in FORMAS_CON_SIGNO:
                 # Con el signo oculto solo se pregunta el signo
                 pl.forma, pl.paso, pl.segmentos_paso = CALCULO, None, None
             if (not modos.mostrar_signo and pl.forma != ANOTAR
                     and not signos_unicos(pl.numeros, pl.operaciones)):
                 continue
+            if (self.PROPORCION_COLUMNAS and modos.mostrar_signo and pl.forma == CALCULO
+                    and len(pl.numeros) == 2 and pl.presentacion is None
+                    and rng.random() < self.PROPORCION_COLUMNAS):
+                pl.presentacion = columnas(pl.numeros, pl.operaciones[0], self.LUGARES_COLUMNAS,
+                                           con_llevadas=self.CON_LLEVADAS)
             return self._armar(pl, modos, rng)
         raise RuntimeError(f"{self.leccion_id}: no se pudo plantear un problema válido")
 
@@ -287,6 +331,16 @@ class GeneradorNaturales(GeneradorLeccion):
             a, b = nums
             segmentos = [Numero(_dec(a)), Simbolo(ops[0]), RefHueco(HUECO_FALTANTE), Simbolo("="), Numero(_dec(r))]
             huecos = {HUECO_FALTANTE: HuecoNumero(HUECO_FALTANTE, _dec(b))}
+        elif pl.forma == CONMUTATIVA:
+            a, b = nums
+            segmentos = [Numero(_dec(a)), Simbolo(SUMA), Numero(_dec(b)), Simbolo("="), Numero(_dec(b)),
+                         Simbolo(SUMA), RefHueco(HUECO_FALTANTE)]
+            huecos = {HUECO_FALTANTE: HuecoNumero(HUECO_FALTANTE, _dec(a))}
+        elif pl.forma == ASOCIATIVA:
+            segmentos, paso = segmentos_asociativa(nums, pl.extra["parentesis"])
+            pl.paso = paso
+            huecos = {HUECO_PASO: HuecoNumero(HUECO_PASO, _dec(paso)),
+                      HUECO_RESULTADO: HuecoNumero(HUECO_RESULTADO, _dec(r))}
         elif modos.mostrar_signo:
             segmentos.append(Numero(_dec(nums[0])))
             for op, n in zip(ops, nums[1:]):
@@ -311,7 +365,7 @@ class GeneradorNaturales(GeneradorLeccion):
         datos: dict[str, Any] = {"numeros": list(nums), "operaciones": list(ops), "forma": pl.forma}
         if pl.paso is not None:
             datos["paso"] = pl.paso
-        if pl.presentacion is not None:
+        if pl.presentacion is not None and "salto" in pl.presentacion:
             datos["salto"] = pl.presentacion["salto"]
         datos.update(pl.extra)
 
@@ -389,6 +443,13 @@ def _coherente(p: ProblemaExpresion, nums: list[int], ops: list[str], forma: str
                 and h[HUECO_RESULTADO].correcta == r and h[HUECO_OPERADOR].correcta == OPCION_DE_SIGNO[ops[0]])
     if forma == FALTANTE:
         return h[HUECO_FALTANTE].correcta == nums[1]
+    if forma == CONMUTATIVA:
+        return h[HUECO_FALTANTE].correcta == nums[0]
+    if forma == ASOCIATIVA:
+        par = nums[:2] if p.datos["parentesis"] == 0 else nums[1:]
+        return h[HUECO_PASO].correcta == sum(par) and h[HUECO_RESULTADO].correcta == r
+    if (p.presentacion or {}).get("tipo") == "columnas" and p.presentacion["numeros"] != nums:
+        return False
     fijos = [s.valor for s in p.segmentos if isinstance(s, Numero)]
     if p.modos.mostrar_signo:
         if fijos[:len(nums)] != nums or h[HUECO_RESULTADO].correcta != r:
@@ -414,6 +475,50 @@ def _contar(desde: int, op: str, cuantos: int) -> str:
     paso = 1 if op == SUMA else -1
     seq = [desde + paso * k for k in range(1, cuantos)]
     return ", ".join(str(n) for n in seq)
+
+
+_NOMBRE_LUGAR = ("unidades", "decenas", "centenas", "unidades de mil")
+
+
+def pista_por_columnas(a: int, b: int, nivel: int) -> str:
+    """Suma columna por columna, de derecha a izquierda, llevando donde hace falta."""
+    if nivel == 1:
+        return "Suma columna por columna. Empieza por las unidades y sigue hacia la izquierda."
+    pasos, llevada, lugar = [], 0, 0
+    x, y = a, b
+    while x or y:
+        s = x % 10 + y % 10 + llevada
+        cuenta = f"{x % 10} + {y % 10}" + (" + 1 que llevas" if llevada else "")
+        pasos.append((cuenta, s))
+        llevada = s // 10
+        x, y, lugar = x // 10, y // 10, lugar + 1
+    con = next((i for i, (_, s) in enumerate(pasos) if s >= 10), None)
+    if con is None:
+        cuentas = [f"{_NOMBRE_LUGAR[i].capitalize()}: {c}" for i, (c, _) in enumerate(pasos)]
+        if nivel == 2:
+            return ". ".join(cuentas) + "."
+        return "En ninguna columna pasas de 9, así que no llevas. " + ". ".join(cuentas) + "."
+    cuenta, s = pasos[con]
+    if nivel == 2:
+        return (f"{_NOMBRE_LUGAR[con].capitalize()}: {cuenta}. Si pasas de 9, escribe las {_NOMBRE_LUGAR[0]} "
+                "y lleva 1." if con == 0 else
+                f"Mira las {_NOMBRE_LUGAR[con]}: {cuenta}. Si pasas de 9, lleva 1 a la siguiente columna.")
+    texto = f"En las {_NOMBRE_LUGAR[con]}, {cuenta} = {s}: escribe {s % 10} y lleva 1 a las {_NOMBRE_LUGAR[con + 1]}."
+    if con + 1 < len(pasos):
+        texto += f" Ahora suma {pasos[con + 1][0]}."
+    return texto
+
+
+def segmentos_asociativa(nums: Sequence[int], parentesis: int) -> tuple[list[Segmento], int]:
+    """`29 + (8 + 2) = 29 + _ = _` (parentesis = 1) o `(4 + 6) + 14 = _ + 14 = _` (parentesis = 0).
+    Devuelve los segmentos y el valor del paréntesis."""
+    x, y, z = (Numero(_dec(n)) for n in nums)
+    mas, igual = Simbolo(SUMA), Simbolo("=")
+    if parentesis == 0:
+        return ([Simbolo("("), x, mas, y, Simbolo(")"), mas, z, igual, RefHueco(HUECO_PASO), mas, z, igual,
+                 RefHueco(HUECO_RESULTADO)], nums[0] + nums[1])
+    return ([x, mas, Simbolo("("), y, mas, z, Simbolo(")"), igual, x, mas, RefHueco(HUECO_PASO), igual,
+             RefHueco(HUECO_RESULTADO)], nums[1] + nums[2])
 
 
 def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
@@ -511,12 +616,13 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
 
     a, b = nums
     if ops[0] == SUMA:
+        if max(a, b) >= 100 or (max(a, b) >= 10 and lleva(a, b)):
+            return pista_por_columnas(a, b, nivel)
         if a >= 10 or b >= 10:
             return {
                 1: "Suma las unidades con las unidades y las decenas con las decenas.",
                 2: f"Unidades: {a % 10} + {b % 10}. Decenas: {a // 10} + {b // 10}.",
-                3: f"Las unidades dan {a % 10 + b % 10} y las decenas {a // 10 + b // 10}. ¿Qué número forman?"
-                   if not lleva(a, b) else f"Empieza en {a} y avanza {b}.",
+                3: f"Las unidades dan {a % 10 + b % 10} y las decenas {a // 10 + b // 10}. ¿Qué número forman?",
             }[nivel]
         if nivel == 1:
             return f"Sumar es juntar: junta los {a} y los {b}, y cuenta cuántos hay en total."

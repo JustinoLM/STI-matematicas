@@ -2,10 +2,12 @@
  * Íconos de las cantidades del problema, uno por operando, con el objeto del tema narrativo.
  * Hasta 10 van sueltos en filas de 5; desde 11, barras de 10 y unidades sueltas. Si una cantidad
  * del problema pasa de 10, todas se agrupan (10 es una barra) y las barras son compactas.
+ * Desde 100 (2.º) se dibujan bloques de base diez en vez de íconos.
  * No se dibuja el signo entre los grupos: si el signo está oculto, los íconos no lo revelan.
  */
 
 import { agruparIconos, estiloIconos } from '@/utils/nucleo/iconos';
+import { Bloques } from './Bloques';
 
 function BarraDiez({ icono, compacto }: { icono: string; compacto: boolean }) {
   return (
@@ -59,10 +61,12 @@ function GrupoCantidad({ cantidad, icono, umbral, compacto }: GrupoProps) {
 
 export function Iconos({ cantidades, icono }: { cantidades: number[]; icono: string }) {
   const { umbral, compacto } = estiloIconos(cantidades);
+  const enBloques = cantidades.some(c => c >= 100);     // 234 y 59: los dos con bloques
   return (
-    <div className={`flex flex-wrap items-center justify-center ${compacto ? 'gap-4' : 'gap-8'}`}
+    <div className={`flex items-center justify-center ${
+      enBloques ? 'w-full gap-x-[8%]' : `flex-wrap ${compacto ? 'gap-4' : 'gap-8'}`}`}
       data-testid="iconos" data-compacto={compacto || undefined}>
-      {cantidades.map((c, i) => <GrupoCantidad key={i} cantidad={c} icono={icono} umbral={umbral} compacto={compacto} />)}
+      {cantidades.map((c, i) => enBloques ? <Bloques key={i} cantidad={c} apoyo={cantidades} /> : <GrupoCantidad key={i} cantidad={c} icono={icono} umbral={umbral} compacto={compacto} />)}
     </div>
   );
 }

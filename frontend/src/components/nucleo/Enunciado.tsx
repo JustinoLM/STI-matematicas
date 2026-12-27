@@ -5,6 +5,7 @@
  */
 
 import { Volume2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface EnunciadoProps {
   texto: string;
@@ -12,15 +13,19 @@ interface EnunciadoProps {
   historia?: string | null;
   vozDisponible: boolean;
   onEscuchar: () => void;
+  /** Letra más pequeña en horizontal, para problemas altos (columnas, bloques, 3 huecos) */
+  compacto?: boolean;
 }
 
-export function Enunciado({ texto, historia, vozDisponible, onEscuchar }: EnunciadoProps) {
+export function Enunciado({ texto, historia, vozDisponible, onEscuchar, compacto }: EnunciadoProps) {
   return (
     <div className="flex items-center justify-center gap-4">
       {historia ? (
-        <div className="flex flex-col gap-2 text-center">
-          <p className="text-2xl font-semibold leading-snug text-slate-800" data-testid="enunciado">{historia}</p>
-          <p className="text-lg text-slate-600 sm:text-xl" data-testid="instruccion">{texto}</p>
+        <div className={cn('flex flex-col gap-2 text-center', compacto && 'md:landscape:gap-1')}>
+          <p className={cn('text-2xl font-semibold leading-snug text-slate-800', compacto && 'md:landscape:text-xl md:landscape:leading-snug')}
+            data-testid="enunciado">{historia}</p>
+          <p className={cn('text-lg text-slate-600 sm:text-xl', compacto && 'md:landscape:text-base')}
+            data-testid="instruccion">{texto}</p>
         </div>
       ) : (
         <p className="text-center text-3xl font-semibold text-slate-800" data-testid="instruccion">{texto}</p>

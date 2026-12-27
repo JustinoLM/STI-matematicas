@@ -4,14 +4,17 @@
  * - Los huecos que se responden arrastrando (banco u opciones) son zonas donde se suelta una
  *   ficha; tocarlos solo elige qué banco se muestra, no coloca nada.
  * - Los campos de teclado se eligen tocándolos y se llenan con el teclado en pantalla.
+ * - En columnas (fase 8a) la disposición la da Columnas.tsx; el hueco del resultado es el mismo.
  * - Sin animaciones: el resaltado al arrastrar encima y la marca de error son cambios de color.
  */
 
 import { useDroppable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
 import { tamanoExpresion } from '@/utils/nucleo/expresion';
-import type { Hueco, ProblemaExpresion, Respuestas, Segmento, ValorFraccion } from '@/types/nucleo';
+import type { Hueco, Lugar, ProblemaExpresion, Respuestas, Segmento, ValorFraccion } from '@/types/nucleo';
+import { cifrasEnColumnas } from '@/utils/nucleo/columnas';
 import { claveCampo, seArrastra, type Campo } from '@/utils/nucleo/respuestas';
+import { Columnas } from './Columnas';
 
 export const ID_ZONA = (huecoId: string) => `hueco:${huecoId}`;
 
@@ -30,6 +33,9 @@ interface ExpresionProps {
   soloLectura?: boolean;
   /** Ficha que se arrastra ahora: resalta los huecos que la aceptan */
   huecoArrastrando?: string | null;
+  /** Columnas: llevadas anotadas y qué hacer al tocar un recuadro */
+  llevadas?: Partial<Record<Lugar, boolean>>;
+  onLlevada?: (lugar: Lugar) => void;
 }
 
 const BASE_CAJA =
@@ -41,8 +47,22 @@ function textoOpcion(h: Hueco, valor: string | undefined): string {
   return valor;
 }
 
+/** El número del hueco. En columnas, cada cifra bajo la suya; si tiene más cifras que columnas (715 en
+ * D y U), va entero y más pequeño. */
+function TextoHueco({ texto, columnas }: { texto: string; columnas?: number }) {
+  if (!columnas || !texto) return <>{texto || '?'}</>;
+  const cifras = cifrasEnColumnas(texto, columnas);
+  if (!cifras) return <span className="text-4xl tabular-nums">{texto}</span>;
+  return (
+    <span className="grid w-full justify-items-center text-5xl tabular-nums" aria-hidden
+      style={{ gridTemplateColumns: `repeat(${columnas}, 1fr)` }}>
+      {cifras.map((c, i) => <span key={i}>{c}</span>)}
+    </span>
+  );
+}
+
 function ZonaArrastre({
-  hueco, valor, marcado, activo, resaltar, soloLectura, onElegir,
+  hueco, valor, marcado, activo, resaltar, soloLectura, onElegir, columnas,
 }: {
   hueco: Hueco;
   valor: string | undefined;
@@ -51,6 +71,7 @@ function ZonaArrastre({
   resaltar: boolean;
   soloLectura?: boolean;
   onElegir?: () => void;
+  columnas?: number;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: ID_ZONA(hueco.id), data: { huecoId: hueco.id }, disabled: soloLectura });
   const texto = textoOpcion(hueco, valor);
@@ -66,6 +87,7 @@ function ZonaArrastre({
       className={cn(
         BASE_CAJA,
         'text-5xl',
+        columnas && 'min-h-[4.75rem] w-full px-0',
         texto ? 'border-solid bg-white text-slate-900' : 'border-dashed bg-slate-50 text-slate-400',
         activo && !soloLectura && 'border-primary',
         !activo && !marcado && 'border-slate-400',
@@ -75,13 +97,13 @@ function ZonaArrastre({
         soloLectura && 'border-green-600 bg-green-50 text-green-800',
       )}
     >
-      {texto || '?'}
+      <TextoHueco texto={texto} columnas={columnas} />
     </button>
   );
 }
 
 function CampoTeclado({
-  campo, valor, activo, marcado, soloLectura, onElegir, ancho = 'min-w-[5.5rem]', etiqueta,
+  campo, valor, activo, marcado, soloLectura, onElegir, ancho = 'min-w-[5.5rem]', etiqueta, columnas,
 }: {
   campo: Campo;
   valor: string;
@@ -91,6 +113,7 @@ function CampoTeclado({
   onElegir?: (c: Campo) => void;
   ancho?: string;
   etiqueta: string;
+  columnas?: number;
 }) {
   return (
     <button
@@ -104,13 +127,14 @@ function CampoTeclado({
         BASE_CAJA,
         ancho,
         'text-5xl',
+        columnas && 'min-h-[4.75rem] w-full px-0',
         valor ? 'bg-white text-slate-900' : 'bg-slate-50 text-slate-400 border-dashed',
         activo && !soloLectura ? 'border-primary ring-4 ring-primary/30' : 'border-slate-400',
         marcado && 'border-orange-500 bg-orange-50',
         soloLectura && 'border-green-600 bg-green-50 text-green-800',
       )}
     >
-      {valor || '?'}
+      <TextoHueco texto={valor} columnas={columnas} />
     </button>
   );
 }
@@ -127,9 +151,11 @@ function FraccionFija({ numerador, denominador }: { numerador: number; denominad
 
 export function Expresion({
   problema, respuestas, marcas, campoActivo, huecoBancoActivo, onElegirCampo, onElegirHuecoBanco,
-  soloLectura, huecoArrastrando,
+  soloLectura, huecoArrastrando, llevadas, onLlevada,
 }: ExpresionProps) {
   const huecos = new Map(problema.huecos.map(h => [h.id, h]));
+  const enColumnas = problema.presentacion?.tipo === 'columnas' ? problema.presentacion : null;
+  const columnas = enColumnas?.columnas.length;
 
   const renderHueco = (h: Hueco) => {
     const marcado = !!marcas?.has(h.id);
@@ -144,6 +170,7 @@ export function Expresion({
           resaltar={huecoArrastrando === h.id}
           soloLectura={soloLectura}
           onElegir={() => onElegirHuecoBanco?.(h.id)}
+          columnas={columnas}
         />
       );
     }
@@ -152,7 +179,7 @@ export function Expresion({
       return (
         <CampoTeclado campo={campo} valor={typeof v === 'string' ? v : ''} marcado={marcado}
           activo={campoActivo === claveCampo(campo)} soloLectura={soloLectura} onElegir={onElegirCampo}
-          etiqueta="Espacio para escribir el número" />
+          etiqueta="Espacio para escribir el número" columnas={columnas} />
       );
     }
     if (h.tipo === 'fraccion') {
@@ -190,6 +217,15 @@ export function Expresion({
     return null;
   };
 
+  if (enColumnas) {
+    return (
+      <div data-testid="expresion" data-medida="columnas">
+        <Columnas presentacion={enColumnas} resultado={renderHueco(problema.huecos[0])} soloLectura={soloLectura}
+          llevadas={llevadas} onLlevada={onLlevada} />
+      </div>
+    );
+  }
+
   // Expresiones largas (dos cifras, pasos de la estrategia, tres números) van algo más pequeñas
   // para que quepan en una línea en la columna izquierda de la tablet horizontal.
   const medida = tamanoExpresion(problema.segmentos);
@@ -210,7 +246,9 @@ export function Expresion({
       case 'fraccion':
         return <FraccionFija key={i} numerador={s.numerador} denominador={s.denominador} />;
       case 'simbolo':
-        return <span key={i} className={`${tamano} font-bold text-slate-600`} aria-label={s.simbolo}>{s.simbolo}</span>;
+        // El paréntesis va pegado al número que encierra: (8 + 2)
+        return <span key={i} className={cn(tamano, 'font-bold text-slate-600', s.simbolo === '(' && '-mr-1.5',
+          s.simbolo === ')' && '-ml-1.5')} aria-label={s.simbolo}>{s.simbolo}</span>;
       case 'hueco': {
         const h = huecos.get(s.hueco_id);
         return h ? <span key={i}>{renderHueco(h)}</span> : null;
@@ -223,13 +261,17 @@ export function Expresion({
   const grupos: number[][] = [];
   problema.segmentos.forEach((s, i) => {
     const anterior = problema.segmentos[i - 1];
-    if (s.tipo === 'texto' && anterior && anterior.tipo !== 'simbolo') grupos[grupos.length - 1].push(i);
+    const esSimbolo = (x: Segmento | undefined, texto: string) => x?.tipo === 'simbolo' && x.simbolo === texto;
+    if ((s.tipo === 'texto' && anterior && anterior.tipo !== 'simbolo')
+      || esSimbolo(s, ')') || esSimbolo(anterior, '(')) grupos[grupos.length - 1].push(i);
     else grupos.push([i]);
   });
   const separacion = { normal: 'gap-x-5', larga: 'gap-x-3', muy_larga: 'gap-x-2' }[medida];
 
   return (
-    <div className={cn('flex flex-wrap items-center justify-center gap-y-4', separacion)}
+    <div className={cn('flex flex-wrap items-center justify-center gap-y-4', separacion,
+      // Con 2 o 3 huecos se parte en varias líneas en horizontal: huecos algo más bajos para que quepan
+      medida === 'muy_larga' && 'md:landscape:gap-y-2 md:landscape:[&_[data-testid^=hueco-]]:min-h-[4.75rem]')}
       data-testid="expresion" data-medida={medida}>
       {grupos.map(g => (
         <span key={g[0]} className={cn('inline-flex items-center whitespace-nowrap', separacion)}>

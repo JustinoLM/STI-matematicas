@@ -7,6 +7,9 @@
  * con el vocabulario del tema activo: personajes, el objeto que se cuenta (el mismo de los íconos)
  * y un lugar. Así cambiar de tema no exige generar otro problema.
  *
+ * En 2.º (fase 8a) las cantidades llegan a 999: van en lugares grandes (la bodega, la pradera) y se
+ * guardan de 100 en 100 en el recipiente grande del tema y de 10 en 10 en el pequeño.
+ *
  * Estilo: el de los libros Panamáticas de 1.º (oraciones cortas, una pregunta al final), con
  * textos propios.
  */
@@ -24,6 +27,10 @@ export interface VocabularioTema {
   saltarin: string;
   /** Donde se guardan de 10 en 10 (decenas, fase 5b) */
   grupo: { singular: string; plural: string; femenino: boolean };
+  /** Donde se guardan de 100 en 100 (centenas, fase 8a) */
+  grupoGrande: { singular: string; plural: string; femenino: boolean };
+  /** Donde caben cientos: "la bodega" */
+  lugarGrande: string;
 }
 
 export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
@@ -33,6 +40,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'la canasta',
     saltarin: '🐰',
     grupo: { singular: 'canasta', plural: 'canastas', femenino: true },
+    grupoGrande: { singular: 'cajón', plural: 'cajones', femenino: false },
+    lugarGrande: 'la finca',
   },
   'tema-piratas': {
     personajes: ['la capitana Coral', 'el pirata Tomás'],
@@ -40,6 +49,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'el cofre',
     saltarin: '🦜',
     grupo: { singular: 'bolsa', plural: 'bolsas', femenino: true },
+    grupoGrande: { singular: 'barril', plural: 'barriles', femenino: false },
+    lugarGrande: 'la bodega del barco',
   },
   'tema-astronautas': {
     personajes: ['la astronauta Luna', 'el astronauta Leo'],
@@ -47,6 +58,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'la nave',
     saltarin: '🚀',
     grupo: { singular: 'caja', plural: 'cajas', femenino: true },
+    grupoGrande: { singular: 'cápsula', plural: 'cápsulas', femenino: true },
+    lugarGrande: 'la estación espacial',
   },
   'tema-magos': {
     personajes: ['la maga Sofía', 'el mago Iván'],
@@ -54,6 +67,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'la torre',
     saltarin: '🦉',
     grupo: { singular: 'caja', plural: 'cajas', femenino: true },
+    grupoGrande: { singular: 'baúl', plural: 'baúles', femenino: false },
+    lugarGrande: 'la academia',
   },
   'tema-caballeros': {
     personajes: ['el caballero Andrés', 'la escudera Rosa'],
@@ -61,6 +76,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'el castillo',
     saltarin: '🐉',
     grupo: { singular: 'fila', plural: 'filas', femenino: true },
+    grupoGrande: { singular: 'sala', plural: 'salas', femenino: true },
+    lugarGrande: 'el reino',
   },
   'tema-vaqueros': {
     personajes: ['la vaquera Rosa', 'el vaquero Ramón'],
@@ -68,6 +85,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'el rancho',
     saltarin: '🤠',
     grupo: { singular: 'corral', plural: 'corrales', femenino: false },
+    grupoGrande: { singular: 'pradera', plural: 'praderas', femenino: true },
+    lugarGrande: 'el valle',
   },
   'tema-princesas': {
     personajes: ['la princesa Ana', 'la princesa Mía'],
@@ -75,6 +94,8 @@ export const VOCABULARIO_POR_TEMA: Record<string, VocabularioTema> = {
     lugar: 'el taller',
     saltarin: '👑',
     grupo: { singular: 'cofre', plural: 'cofres', femenino: false },
+    grupoGrande: { singular: 'vitrina', plural: 'vitrinas', femenino: true },
+    lugarGrande: 'el palacio',
   },
 };
 
@@ -100,9 +121,17 @@ function frases(v: VocabularioTema) {
     p1,
     p2,
     P1: mayuscula(p1),
+    P2: mayuscula(p2),
     lugar: v.lugar,
     obj: (n: number) => `${n} ${n === 1 ? singular : plural}`,
     plural,
+    singular,
+    lugarGrande: v.lugarGrande,
+    ningun: femenino ? 'ninguna' : 'ningún',
+    ningunoMas: femenino ? 'ninguna más' : 'ninguno más',
+    grande: (n: number) => `${n} ${n === 1 ? v.grupoGrande.singular : v.grupoGrande.plural}`,
+    grandes: v.grupoGrande.plural,
+    cuantosGrandes: v.grupoGrande.femenino ? '¿Cuántas' : '¿Cuántos',
     cuantos: femenino ? '¿Cuántas' : '¿Cuántos',
     algunos: femenino ? 'algunas' : 'algunos',
     los: femenino ? 'las' : 'los',
@@ -234,12 +263,101 @@ const SITUACIONES: Record<string, Armador> = {
   },
   semirrecta_leer: (_n, v) => `${frases(v).P1} se paró en la semirrecta. ¿En qué número está?`,
   semirrecta_ubicar: ([n], v) => `${frases(v).P1} busca el ${n} en la semirrecta. ¿Qué flecha lo señala?`,
+
+  // ─── Números hasta 999 (2.º, fase 8a) ───
+  bloques: (_n, v) => {
+    const f = frases(v);
+    return `${f.P1} contó sus ${f.plural} con bloques. ${f.cuantos} ${f.plural} tiene?`;
+  },
+  centenas_decenas_unidades: ([n], v) => {
+    const f = frases(v);
+    const sueltos = `${f.cuantos.toLowerCase().slice(1)} ${f.sueltos}`;
+    return `${f.P1} guarda ${f.obj(n)} en ${f.grandes} de 100 y ${f.grupos} de 10. `
+      + `${f.cuantosGrandes} ${f.grandes}, ${f.cuantosGrupos.toLowerCase().slice(1)} ${f.grupos} y ${sueltos} hay?`;
+  },
+  componer_centenas: ([c, d, u], v) => {
+    const f = frases(v);
+    const partes = [
+      c > 0 && `${f.grande(c)} de 100 ${f.plural}`,
+      d > 0 && `${f.grupo(d)} de 10`,
+      u > 0 && f.nSueltos(u),
+    ].filter(Boolean) as string[];
+    return `${f.P1} tiene ${lista(partes)}. ${f.cuantos} ${f.plural} tiene?`;
+  },
+  formar_partes: ([c, d, u], v) => {
+    const f = frases(v);
+    const partes = [
+      c > 0 && `${f.obj(c)} en ${f.grandes}`,
+      d > 0 && `${d} en ${f.grupos}`,
+      u > 0 && f.nSueltos(u),
+    ].filter(Boolean) as string[];
+    return `${f.P1} tiene ${lista(partes)}. ${f.cuantos} ${f.plural} tiene en total?`;
+  },
+  descomponer_centenas: ([n], v) => {
+    const f = frases(v);
+    return `${f.P1} separa ${f.obj(n)} en centenas completas, decenas completas y unidades. ¿Cómo ${f.los} separa?`;
+  },
+  equivalencia_cien_en_decenas: ([n], v) => {
+    const f = frases(v);
+    return `${f.P1} guarda ${f.obj(n)} en ${f.grupos} de 10. ${f.cuantosGrupos} ${f.grupos} llena?`;
+  },
+  equivalencia_diez_decenas: ([n], v) => {
+    const f = frases(v);
+    return `${f.P1} tiene ${f.grupo(n)} de 10 ${f.plural}. ${f.cuantos} ${f.plural} tiene?`;
+  },
+  equivalencia_centena_en_decenas: ([n], v) => {
+    const f = frases(v);
+    return `${f.P1} pasa ${n} centena de ${f.plural} a ${f.grupos} de 10. ${f.cuantosGrupos} ${f.grupos} llena?`;
+  },
+  equivalencia_centena_en_unidades: ([n], v) => {
+    const f = frases(v);
+    return `${f.P1} juntó ${n} centena de ${f.plural}. ${f.cuantos} ${f.plural} son?`;
+  },
+
+  // ─── Sumas de 2.º (fase 8a): cantidades grandes y características de la suma ───
+  unir_muchos: ([x, y], v, variante) => {
+    const f = frases(v);
+    return elegir([
+      `En ${f.lugarGrande} hay ${f.obj(x)} de un lado y ${y} del otro. ${f.cuantos} hay en total?`,
+      `${f.P1} juntó ${f.obj(x)} y ${f.p2} juntó ${y}. ${f.cuantos} juntaron en total?`,
+    ], variante);
+  },
+  agregar_muchos: ([x, y], v, variante) => {
+    const f = frases(v);
+    return elegir([
+      `En ${f.lugarGrande} había ${f.obj(x)}. ${f.P1} trajo ${y} más. ${f.cuantos} ${f.plural} hay ahora?`,
+      `${f.P1} tenía ${f.obj(x)} y consiguió ${y} más. ${f.cuantos} tiene ahora?`,
+    ], variante);
+  },
+  unir_tres: ([x, y, z], v, variante) => {
+    const f = frases(v);
+    return elegir([
+      `En ${f.lugarGrande} hay tres grupos de ${f.plural}: uno de ${x}, otro de ${y} y otro de ${z}. ${f.cuantos} hay en total?`,
+      `${f.P1} juntó ${f.obj(x)} el lunes, ${y} el martes y ${z} el miércoles. ${f.cuantos} juntó en total?`,
+    ], variante);
+  },
+  conmutativa: ([x, y], v) => {
+    const f = frases(v);
+    return `${f.P1} juntó ${f.obj(x)} y luego ${y}. ${f.P2} juntó primero ${y}. ${f.cuantos} más necesita para tener `
+      + `lo mismo que ${f.p1}?`;
+  },
+  sumar_cero: ([x, y], v) => {
+    const f = frases(v);
+    return x === 0
+      ? `En ${f.lugarGrande} no había ${f.ningun} ${f.singular}. ${f.P1} trajo ${y}. ${f.cuantos} hay ahora?`
+      : `En ${f.lugarGrande} había ${f.obj(x)}. Hoy no trajeron ${f.ningunoMas}. ${f.cuantos} hay ahora?`;
+  },
   ordenar: (_n, v, _variante, p) => {
     const f = frases(v);
     const orden = p.forma === 'ordenar' && !p.ascendente ? 'de mayor a menor' : 'de menor a mayor';
     return `${f.P1} tiene estas tarjetas de números. ¿Cómo quedan ${orden}?`;
   },
 };
+
+/** "2 barriles, 3 bolsas y 5 sueltas" */
+function lista(partes: string[]): string {
+  return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
+}
 
 /** "La capitana Coral cuenta de 2 en 2 hacia adelante. ¿Qué número falta?" */
 function secuencia(v: VocabularioTema, salto: number, sentido: string, p: Problema): string {
@@ -258,6 +376,9 @@ const CIERRES: Record<string, (r: number, f: ReturnType<typeof frases>) => strin
   comparar: (r, f) => `${f.P1} tiene ${r} más.`,
   tres: r => `Al final tiene ${r}.`,
   saltos: r => `Llega al ${r}.`,
+  unir_muchos: r => `En total hay ${r}.`,
+  agregar_muchos: r => `Ahora hay ${r}.`,
+  unir_tres: r => `En total hay ${r}.`,
 };
 
 function conCierre(texto: string, situacion: string, p: Problema, v: VocabularioTema): string {

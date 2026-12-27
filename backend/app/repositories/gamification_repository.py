@@ -41,6 +41,44 @@ class GamificationRepository:
         )
         return result.scalar() or 0
     
+    async def _estudiante_bloqueado(self, estudiante_id: int) -> Estudiante:
+        """Estudiante con su fila bloqueada hasta el commit y el saldo recién leído: así una compra y
+        un problema terminado a la vez no se pisan el saldo."""
+        await self.db.flush()      # populate_existing descartaría los cambios sin guardar
+        result = await self.db.execute(
+            select(Estudiante).where(Estudiante.id == estudiante_id)
+            .with_for_update(of=Estudiante).execution_options(populate_existing=True)
+        )
+        return result.scalar_one()
+
+    async def acreditar_puntos(
+        self,
+        estudiante_id: int,
+        cantidad: int,
+        concepto: str,
+        sesion_id: Optional[int] = None
+    ) -> int:
+        """
+        Agrega puntos y registra la transacción, sin confirmar: queda dentro de la transacción de
+        quien llama (la práctica del núcleo la confirma junto con el intento).
+
+        Returns:
+            Nuevo saldo
+        """
+        estudiante = await self._estudiante_bloqueado(estudiante_id)
+        estudiante.puntos_totales = (estudiante.puntos_totales or 0) + cantidad
+        self.db.add(TransaccionPuntos(
+            estudiante_id=estudiante_id,
+            tipo=TipoTransaccion.GANANCIA,
+            cantidad=cantidad,
+            concepto=concepto,
+            sesion_id=sesion_id,
+            saldo_resultante=estudiante.puntos_totales,
+            fecha=datetime.utcnow()
+        ))
+        await self.db.flush()
+        return estudiante.puntos_totales
+
     async def agregar_puntos(
         self,
         estudiante_id: int,
@@ -49,36 +87,13 @@ class GamificationRepository:
         sesion_id: Optional[int] = None
     ) -> int:
         """
-        Agrega puntos al estudiante y registra la transacción.
+        Agrega puntos al estudiante, registra la transacción y confirma.
         
         Returns:
             Nuevo saldo
         """
-        # Obtener estudiante
-        result = await self.db.execute(
-            select(Estudiante).where(Estudiante.id == estudiante_id)
-        )
-        estudiante = result.scalar_one()
-        
-        # Actualizar saldo
-        estudiante.puntos_totales += cantidad
-        nuevo_saldo = estudiante.puntos_totales
-        
-        # Registrar transacción
-        transaccion = TransaccionPuntos(
-            estudiante_id=estudiante_id,
-            tipo=TipoTransaccion.GANANCIA,
-            cantidad=cantidad,
-            concepto=concepto,
-            sesion_id=sesion_id,
-            saldo_resultante=nuevo_saldo,
-            fecha=datetime.utcnow()
-        )
-        
-        self.db.add(transaccion)
+        nuevo_saldo = await self.acreditar_puntos(estudiante_id, cantidad, concepto, sesion_id)
         await self.db.commit()
-        await self.db.refresh(estudiante)
-        
         return nuevo_saldo
     
     async def gastar_puntos(
@@ -98,10 +113,7 @@ class GamificationRepository:
             Nuevo saldo
         """
         # Obtener estudiante
-        result = await self.db.execute(
-            select(Estudiante).where(Estudiante.id == estudiante_id)
-        )
-        estudiante = result.scalar_one()
+        estudiante = await self._estudiante_bloqueado(estudiante_id)
         
         # Verificar saldo
         if estudiante.puntos_totales < cantidad:
