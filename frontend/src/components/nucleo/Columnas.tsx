@@ -7,26 +7,37 @@
  * el 1 y se vuelve a tocar para quitarlo. No se califica; cada toque queda en los eventos. Al sumar dos
  * números la llevada siempre es 1, así que tocar basta, y no se confunde con arrastrar la respuesta.
  *
- * En la solución (soloLectura) los recuadros muestran las llevadas correctas.
+ * Al restar pidiendo prestado (fase 8b), como en Panamáticas: tocar una cifra de arriba la tacha y escribe
+ * encima la cifra menos 1, y la columna de su derecha muestra encima su valor con 10 más. Tampoco se
+ * califica, y está disponible en toda la lección, pida o no pida el problema, para no dar una pista.
+ *
+ * En la solución (soloLectura) se ven las llevadas o los préstamos correctos.
  */
 
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { Lugar, PresentacionColumnas } from '@/types/nucleo';
-import { cifrasEnColumnas, llevadasDeLaSuma, NOMBRE_LUGAR } from '@/utils/nucleo/columnas';
+import {
+  cifrasEnColumnas, llevadasDeLaSuma, NOMBRE_LUGAR, prestamosDeLaResta, valoresConPrestamos, type Prestamos,
+} from '@/utils/nucleo/columnas';
 
 interface ColumnasProps {
   presentacion: PresentacionColumnas;
   resultado: ReactNode;
   llevadas?: Partial<Record<Lugar, boolean>>;
   onLlevada?: (lugar: Lugar) => void;
+  prestamos?: Prestamos;
+  onPrestamo?: (lugar: Lugar) => void;
   soloLectura?: boolean;
 }
 
-export function Columnas({ presentacion, resultado, llevadas = {}, onLlevada, soloLectura }: ColumnasProps) {
+export function Columnas({ presentacion, resultado, llevadas = {}, onLlevada, prestamos = {}, onPrestamo, soloLectura }: ColumnasProps) {
   const { numeros, signo, columnas } = presentacion;
   const anotadas = soloLectura ? llevadasDeLaSuma(numeros, columnas) : llevadas;
   const conLlevadas = presentacion.llevadas.length > 0;
+  const prestan = presentacion.prestamos ?? [];
+  const prestados = soloLectura ? prestamosDeLaResta(numeros, columnas) : prestamos;
+  const valores = prestan.length > 0 ? valoresConPrestamos(numeros[0], columnas, prestados) : [];
   return (
     <div
       className="inline-grid items-center justify-items-center"
@@ -64,14 +75,46 @@ export function Columnas({ presentacion, resultado, llevadas = {}, onLlevada, so
         </>
       )}
 
+      {prestan.length > 0 && (
+        <>
+          <span />
+          {columnas.map((c, i) => {
+            const cambio = String(valores[i]) !== cifrasEnColumnas(numeros[0], columnas.length)?.[i];
+            return (
+              <span key={c} className="flex h-9 items-end text-3xl font-bold leading-none tabular-nums text-violet-700"
+                data-testid={`prestamo-${c}`}>
+                {cambio ? valores[i] : ''}
+              </span>
+            );
+          })}
+        </>
+      )}
+
       {numeros.map((n, fila) => (
         <div key={fila} className="contents" data-testid={`sumando-${fila}`}>
           <span className="text-4xl font-bold text-slate-600" aria-label={fila === numeros.length - 1 ? signo : undefined}>
             {fila === numeros.length - 1 ? signo : ''}
           </span>
-          {(cifrasEnColumnas(n, columnas.length) ?? []).map((cifra, i) => (
-            <span key={i} className="text-5xl font-bold leading-[1.1] tabular-nums text-slate-900">{cifra}</span>
-          ))}
+          {(cifrasEnColumnas(n, columnas.length) ?? []).map((cifra, i) => {
+            const clase = 'text-5xl font-bold leading-[1.1] tabular-nums text-slate-900';
+            const lugar = columnas[i];
+            const tachada = fila === 0 && prestan.length > 0 && String(valores[i]) !== cifra;
+            const numero = tachada ? (
+              <span className="relative text-slate-400">
+                {cifra}
+                <span className="absolute -inset-x-1 top-1/2 h-1 -rotate-[24deg] rounded bg-violet-600" aria-hidden />
+              </span>
+            ) : cifra;
+            if (fila > 0 || !prestan.includes(lugar)) return <span key={i} className={clase} data-tachada={tachada || undefined}>{numero}</span>;
+            return (
+              <button key={i} type="button" disabled={soloLectura} onClick={() => onPrestamo?.(lugar)}
+                aria-pressed={!!prestados[lugar]} aria-label={`Pedir prestado a las ${NOMBRE_LUGAR[lugar]} (${cifra})`}
+                data-testid={`prestar-${lugar}`} data-tachada={tachada || undefined}
+                className={cn(clase, 'w-14 rounded-xl', !soloLectura && 'border-2 border-dashed border-violet-300 bg-violet-50/60')}>
+                {numero}
+              </button>
+            );
+          })}
         </div>
       ))}
 

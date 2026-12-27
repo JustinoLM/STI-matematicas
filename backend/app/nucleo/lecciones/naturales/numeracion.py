@@ -211,10 +211,12 @@ def formar(a: int, b: int, *, falta: Optional[int] = None) -> PlanteoNum:
 
 
 
-def secuencia(inicio: int, salto: int, largo: int, huecos_en: Sequence[int]) -> PlanteoNum:
+def secuencia(inicio: int, salto: int, largo: int, huecos_en: Sequence[int], *,
+              desde_el_primero: bool = False) -> PlanteoNum:
     """`6, 8, _, 12, 14`: `largo` términos desde `inicio`, de `salto` en `salto` (negativo:
-    regresiva). Los huecos van en las posiciones `huecos_en` (nunca la primera)."""
-    if 0 in huecos_en:
+    regresiva). Los huecos van en las posiciones `huecos_en`; la primera solo con `desde_el_primero`
+    (2.º, U9 L2)."""
+    if 0 in huecos_en and not desde_el_primero:
         raise ValueError("El primer término de la secuencia siempre se ve")
     segs: list[Segmento] = []
     huecos: dict[str, Any] = {}

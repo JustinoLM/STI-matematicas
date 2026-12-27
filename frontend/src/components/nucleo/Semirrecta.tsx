@@ -129,6 +129,7 @@ export function Semirrecta({ presentacion, saltarin, mostrarLlegada, respuesta }
     </text>
   );
   const llegadaExtra = g.numerosExtra.find(n => n.tipo === 'llegada');
+  const anchoLlegada = (g.llegada?.valor ?? 0) >= 100 ? 50 : 40;
 
   return (
     <figure className="w-full max-w-3xl" style={ESTILO_FIGURA} data-testid="semirrecta">
@@ -153,7 +154,7 @@ export function Semirrecta({ presentacion, saltarin, mostrarLlegada, respuesta }
 
         {/* Llegada resaltada (detrás del número) */}
         {g.llegada && (
-          <rect x={g.llegada.x - 20} y={yNumero(!!llegadaExtra?.abajo) - 19} width={40} height={28} rx={8}
+          <rect x={g.llegada.x - anchoLlegada / 2} y={yNumero(!!llegadaExtra?.abajo) - 19} width={anchoLlegada} height={28} rx={8}
             className="fill-orange-200 stroke-orange-500" strokeWidth={2} data-testid="llegada" />
         )}
 

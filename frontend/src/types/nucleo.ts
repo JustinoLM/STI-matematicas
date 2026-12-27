@@ -23,7 +23,7 @@ export type Hueco =
   | { id: string; tipo: 'numero'; banco?: { valor: string }[] }
   | { id: string; tipo: 'opcion'; opciones: OpcionHueco[] }
   | { id: string; tipo: 'fraccion' }
-  | { id: string; tipo: 'cantidad'; unidades: string[] };
+  | { id: string; tipo: 'cantidad'; unidades: string[]; banco?: { valor: string[] }[] };
 
 export type ModoRespuesta = 'banco' | 'teclado';
 
@@ -55,6 +55,8 @@ export interface EnunciadoPlantilla {
   cantidades: number[];
   /** Con tres números: qué pasa en cada paso ("agregar" o "quitar") */
   acciones?: string[];
+  /** Longitudes (fase 8b): las medidas ya escritas, "10 cm 5 mm" */
+  medidas?: string[];
 }
 
 interface SemirrectaBase {
@@ -101,6 +103,8 @@ export interface PresentacionConteo {
 export interface PresentacionBloques {
   tipo: 'bloques';
   cantidades: number[];
+  /** Centenas, decenas y unidades sin juntar (2 decenas y 16 unidades), fase 8b */
+  partes?: number[];
 }
 
 /** Lugar de una cifra: centenas, decenas o unidades */
@@ -115,10 +119,20 @@ export interface PresentacionColumnas {
   columnas: Lugar[];
   /** Columnas con recuadro para anotar la llevada; vacío si la lección nunca lleva */
   llevadas: Lugar[];
+  /** Cifras de arriba que se pueden tocar para pedirles prestado (fase 8b), aunque no haga falta */
+  prestamos?: Lugar[];
+}
+
+/** Gráfica de cinta (fase 8b): una barra partida en dos; null en lo que falta */
+export interface PresentacionCinta {
+  tipo: 'cinta';
+  total: number | null;
+  partes: (number | null)[];
 }
 
 export type Presentacion =
-  | PresentacionSemirrecta | PresentacionSemirrectaPuntos | PresentacionConteo | PresentacionBloques | PresentacionColumnas;
+  | PresentacionSemirrecta | PresentacionSemirrectaPuntos | PresentacionConteo | PresentacionBloques | PresentacionColumnas
+  | PresentacionCinta;
 
 export interface ProblemaExpresion extends ProblemaBase {
   forma: 'expresion';

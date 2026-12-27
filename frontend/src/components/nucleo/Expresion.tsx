@@ -12,7 +12,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
 import { tamanoExpresion } from '@/utils/nucleo/expresion';
 import type { Hueco, Lugar, ProblemaExpresion, Respuestas, Segmento, ValorFraccion } from '@/types/nucleo';
-import { cifrasEnColumnas } from '@/utils/nucleo/columnas';
+import { cifrasEnColumnas, type Prestamos } from '@/utils/nucleo/columnas';
 import { claveCampo, seArrastra, type Campo } from '@/utils/nucleo/respuestas';
 import { Columnas } from './Columnas';
 
@@ -36,6 +36,9 @@ interface ExpresionProps {
   /** Columnas: llevadas anotadas y qué hacer al tocar un recuadro */
   llevadas?: Partial<Record<Lugar, boolean>>;
   onLlevada?: (lugar: Lugar) => void;
+  /** Columnas, al restar: préstamos anotados y qué hacer al tocar una cifra de arriba */
+  prestamos?: Prestamos;
+  onPrestamo?: (lugar: Lugar) => void;
 }
 
 const BASE_CAJA =
@@ -86,7 +89,8 @@ function ZonaArrastre({
       data-marcado={marcado || undefined}
       className={cn(
         BASE_CAJA,
-        'text-5xl',
+        // Una cantidad completa ("13 cm 9 mm") va más pequeña y en una sola línea
+        hueco.tipo === 'cantidad' ? 'min-w-[9rem] whitespace-nowrap text-4xl' : 'text-5xl',
         columnas && 'min-h-[4.75rem] w-full px-0',
         texto ? 'border-solid bg-white text-slate-900' : 'border-dashed bg-slate-50 text-slate-400',
         activo && !soloLectura && 'border-primary',
@@ -151,7 +155,7 @@ function FraccionFija({ numerador, denominador }: { numerador: number; denominad
 
 export function Expresion({
   problema, respuestas, marcas, campoActivo, huecoBancoActivo, onElegirCampo, onElegirHuecoBanco,
-  soloLectura, huecoArrastrando, llevadas, onLlevada,
+  soloLectura, huecoArrastrando, llevadas, onLlevada, prestamos, onPrestamo,
 }: ExpresionProps) {
   const huecos = new Map(problema.huecos.map(h => [h.id, h]));
   const enColumnas = problema.presentacion?.tipo === 'columnas' ? problema.presentacion : null;
@@ -221,7 +225,7 @@ export function Expresion({
     return (
       <div data-testid="expresion" data-medida="columnas">
         <Columnas presentacion={enColumnas} resultado={renderHueco(problema.huecos[0])} soloLectura={soloLectura}
-          llevadas={llevadas} onLlevada={onLlevada} />
+          llevadas={llevadas} onLlevada={onLlevada} prestamos={prestamos} onPrestamo={onPrestamo} />
       </div>
     );
   }
@@ -234,10 +238,12 @@ export function Expresion({
   const renderSegmento = (s: Segmento, i: number) => {
     switch (s.tipo) {
       case 'texto':
+        // Cinta: el "?" de `? = _` es el mismo que se ve en la cinta
+        if (s.texto === '?') return <span key={i} className={`${tamano} font-bold text-rose-600`}>?</span>;
         return (
           <span key={i} className={cn(medida === 'normal' ? 'text-4xl' : 'text-3xl', 'font-semibold',
-            // La coma de una secuencia va pegada al número: 6, 8, _, 12
-            /^[,.;]$/.test(s.texto) && { normal: '-ml-5', larga: '-ml-3', muy_larga: '-ml-2' }[medida])}>
+            // La coma o el punto van pegados al número: 6, 8, _, 12. Cada vez…
+            /^[,.;]/.test(s.texto) && { normal: '-ml-5', larga: '-ml-3', muy_larga: problema.segmentos[i - 1]?.tipo === 'hueco' ? '-ml-1' : '-ml-2' }[medida])}>
             {s.texto}
           </span>
         );
@@ -257,12 +263,20 @@ export function Expresion({
   };
 
   // Un texto ("decenas y", ",") va pegado al número o hueco que lo precede: si la expresión no cabe
-  // en una línea, se parte entre grupos ("4 decenas y | 1 unidad | = _"), nunca dentro de uno.
+  // en una línea, se parte entre grupos ("4 decenas y | 1 unidad | = _"), nunca dentro de uno. También
+  // van juntos una medida ("10 cm 5 mm"), el = con su hueco y la frase final de un patrón ("Cada vez _ _").
   const grupos: number[][] = [];
+  const frase = problema.segmentos.findIndex((s, i) => i > 0 && s.tipo === 'texto' && /^[A-Z]/.test(s.texto));
   problema.segmentos.forEach((s, i) => {
     const anterior = problema.segmentos[i - 1];
     const esSimbolo = (x: Segmento | undefined, texto: string) => x?.tipo === 'simbolo' && x.simbolo === texto;
-    if ((s.tipo === 'texto' && anterior && anterior.tipo !== 'simbolo')
+    const siguiente = problema.segmentos[i + 1];
+    if (frase > 0 && i >= frase) {
+      if (i === frase) grupos.push([i]);
+      else grupos[grupos.length - 1].push(i);
+    } else if ((s.tipo === 'texto' && anterior && anterior.tipo !== 'simbolo')
+      || (s.tipo === 'hueco' && esSimbolo(anterior, '='))
+      || (s.tipo === 'numero' && anterior?.tipo === 'texto' && siguiente?.tipo === 'texto' && siguiente.texto === 'mm')
       || esSimbolo(s, ')') || esSimbolo(anterior, '(')) grupos[grupos.length - 1].push(i);
     else grupos.push([i]);
   });
@@ -271,7 +285,10 @@ export function Expresion({
   return (
     <div className={cn('flex flex-wrap items-center justify-center gap-y-4', separacion,
       // Con 2 o 3 huecos se parte en varias líneas en horizontal: huecos algo más bajos para que quepan
-      medida === 'muy_larga' && 'md:landscape:gap-y-2 md:landscape:[&_[data-testid^=hueco-]]:min-h-[4.75rem]')}
+      medida === 'muy_larga' && 'md:landscape:gap-y-2 md:landscape:[&_[data-testid^=hueco-]]:min-h-[4.75rem]',
+      // Anotar la operación (_ _ _ = _): los 4 huecos en una línea, también con números de 3 cifras
+      problema.huecos.length >= 4 && 'md:landscape:gap-x-2 md:landscape:[&_[data-testid^=hueco-]]:min-w-[4.5rem] '
+        + 'md:landscape:[&_[data-testid^=hueco-]]:px-1 md:landscape:[&_[data-testid^=hueco-]]:text-4xl')}
       data-testid="expresion" data-medida={medida}>
       {grupos.map(g => (
         <span key={g[0]} className={cn('inline-flex items-center whitespace-nowrap', separacion)}>

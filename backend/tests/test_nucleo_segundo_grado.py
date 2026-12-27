@@ -1,6 +1,7 @@
 """
-Fase 8a con la base: saldo de puntos en el núcleo (pregunta 16), llevadas en los eventos, y un salón de
-2.º de punta a punta (diagnóstico inicial, catálogo del profesor, plan por trimestre y práctica).
+Fases 8a y 8b con la base: saldo de puntos en el núcleo (pregunta 16), llevadas y préstamos en los
+eventos, y un salón de 2.º de punta a punta (diagnóstico inicial, catálogo del profesor, plan por
+trimestre, mapa y práctica).
 """
 
 import random
@@ -34,7 +35,9 @@ from tests.test_nucleo_motivacion import practicar
 from tests.test_nucleo_practica import Reloj, preparar, respuesta_bien, respuesta_mal
 
 SIN_DIAGNOSTICO = ParametrosNucleo(diagnostico_activo=False)
-NUEVAS = ["g2-u01-l01", "g2-u01-l02", "g2-u01-l04", "g2-u01-l05", "g2-u02-l01", "g2-u02-l02", "g2-u02-l03"]
+NUEVAS_8B = ["g2-u01-l03", "g2-u04-l01", "g2-u04-l02", "g2-u04-l03", "g2-u04-l04", "g2-u06-l02", "g2-u09-l02"]
+NUEVAS = sorted(["g2-u01-l01", "g2-u01-l02", "g2-u01-l04", "g2-u01-l05", "g2-u02-l01", "g2-u02-l02", "g2-u02-l03",
+                 *NUEVAS_8B])
 
 
 async def saldo(db, est_id) -> int:
@@ -134,26 +137,36 @@ def _grafo_real() -> Grafo:
     return Grafo({x.id: tuple(x.prerrequisitos or ()) for x in lecciones}, {x.id: x.orden_programa for x in lecciones})
 
 
+def _ancestros(grafo: Grafo, leccion_id: str) -> set[str]:
+    pres = set(grafo.prerrequisitos.get(leccion_id, ()))
+    return pres.union(*(_ancestros(grafo, k) for k in pres))
+
+
 def test_diagnostico_recorre_las_lecciones_nuevas():
     grafo = _grafo_real()
     # Solo las de 2.º habilitadas: si las sabe todas, prueba las más avanzadas e infiere el resto
     estado, probadas = recorrer(lambda lec: True, lecciones=NUEVAS, grafo=grafo)
     assert sabidas(estado) == set(NUEVAS) and estado.motivo_fin == alg.FIN_COMPLETO
-    assert probadas[0] == "g2-u02-l03" and set(probadas) == {"g2-u02-l03", "g2-u02-l02", "g2-u01-l05", "g2-u01-l04"}
+    # Se prueban solo las que ninguna otra habilitada permite inferir
+    terminales = set(NUEVAS) - set().union(*(_ancestros(grafo, k) for k in NUEVAS))
+    assert terminales <= set(probadas) and len(probadas) < len(NUEVAS) and probadas[0] == "g2-u09-l02"
     estado, probadas = recorrer(lambda lec: False, lecciones=NUEVAS, grafo=grafo)
     assert sabidas(estado) == set() and estado.motivo_fin == alg.FIN_COMPLETO
     # Sabe la numeración pero no suma llevando
-    sabe = {"g2-u01-l01", "g2-u01-l02", "g2-u01-l04", "g2-u01-l05", "g2-u02-l02"}
+    sabe = {"g2-u01-l01", "g2-u01-l02", "g2-u01-l03", "g2-u01-l04", "g2-u01-l05", "g2-u02-l02", "g2-u04-l04",
+            "g2-u06-l02", "g2-u09-l02"}
+    # Con tantas ramas llega al tope de 16 problemas: U1 L3 queda sin decidir y se practica como nueva
     estado, _ = recorrer(lambda lec: lec in sabe, lecciones=NUEVAS, grafo=grafo)
-    assert sabidas(estado) == sabe
+    assert estado.motivo_fin == alg.FIN_TOPE_PROBLEMAS and sabidas(estado) == sabe - {"g2-u01-l03"}
 
 
 def test_diagnostico_de_2_con_repaso_de_1_cabe_en_el_tope():
     grafo = _grafo_real()
     todas = sorted(k for k in GENERADORES)
     estado, probadas = recorrer(lambda lec: True, lecciones=todas, grafo=grafo)
-    assert estado.motivo_fin == alg.FIN_COMPLETO and estado.problemas <= 16
-    assert sabidas(estado) == set(todas) and probadas[0] == "g2-u02-l03"
+    assert estado.problemas <= ParametrosNucleo().diagnostico_max_problemas
+    assert probadas[0] == "g2-u09-l02"
+    assert estado.motivo_fin == alg.FIN_COMPLETO and sabidas(estado) == set(todas)
 
 
 @pytest.mark.db
@@ -203,7 +216,7 @@ async def test_plan_por_trimestre_con_lecciones_de_segundo():
         assert await habilitadas() == {k for k in NUEVAS if k.startswith("g2-u01")}
         reloj.ahora = datetime(al.anio, 7, 1, 15)
         await ServicioPlan(db, SIN_DIAGNOSTICO, reloj=reloj).aplicar(al.id)
-        assert await habilitadas() == {k for k in NUEVAS if k.startswith("g2-u02")}
+        assert await habilitadas() == {k for k in NUEVAS if not k.startswith("g2-u01")}
 
 
 @pytest.mark.db

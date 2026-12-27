@@ -40,7 +40,13 @@ from app.models.nucleo import (
 from app.models.user import Estudiante
 from app.nucleo.lecciones.naturales.g1_u03_l01 import SumemosHorizontal
 from app.nucleo.modos import ModoRespuesta
-from app.nucleo.problema import HuecoNumero, HuecoOpcion, problema_desde_dict, solucion
+from app.nucleo.problema import (
+    HuecoCantidad,
+    HuecoNumero,
+    HuecoOpcion,
+    problema_desde_dict,
+    solucion,
+)
 from app.nucleo.registro import GENERADORES
 from app.nucleo.servicios import Prohibido, RespuestaInvalida
 from app.nucleo.servicios.diagnostico import ServicioDiagnostico
@@ -121,6 +127,9 @@ def respuesta_mal(ps) -> dict:
     for h in problema.huecos.values():
         if isinstance(h, HuecoNumero):
             mal[h.id] = str(next(o.valor for o in h.banco if o.valor != h.correcta)) if h.banco else str(h.correcta + 1)
+        elif isinstance(h, HuecoCantidad):
+            valor = next(o.valor for o in h.banco if o.valor != h.correcta) if h.banco else [x + 1 for x in h.correcta]
+            mal[h.id] = [str(x) for x in valor]
         elif isinstance(h, HuecoOpcion):
             mal[h.id] = next(o.id for o in h.opciones if o.id != h.correcta)
     return mal

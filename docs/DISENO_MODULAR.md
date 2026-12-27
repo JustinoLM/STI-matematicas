@@ -41,7 +41,7 @@ el plan.
   (`--solo-validar` solo revisa el archivo); la carga es idempotente. Se consulta con
   `GET /api/curriculo/lecciones?grado=N` y `GET /api/curriculo/caminos` (profesor o
   administrador).
-  - Contiene las 168 lecciones del programa de 1.º a 6.º. Están incluidas 118 (21 de 1.º y 17 de
+  - Contiene las 168 lecciones del programa de 1.º a 6.º. Están incluidas 119 (21 de 1.º y 18 de
     2.º); las demás aparecen igual, con el motivo de su exclusión.
   - Campos además de grado, unidad, lección y caminos: `parcial` y `nota_parcial` (la lección solo
     se cubre en parte), `presentacion_especial` (`semirrecta` o `cinta`), `cubierta_por` (por
@@ -63,7 +63,7 @@ el plan.
     menor, y que no haya ciclos.
   - El grafo está completo para 1.º y 2.º; el de 3.º a 6.º queda pendiente.
 - **Exclusiones y lecciones parciales.**
-  - Fuera por ahora: lecciones prenuméricas (1.º U1, emparejar objetos de 2.º U1 L3), geometría,
+  - Fuera por ahora: lecciones prenuméricas (1.º U1), geometría,
     medir con instrumentos, reloj analógico, monedas y billetes, ordinales y números romanos,
     estadística (incluidas las medidas de tendencia central), cálculo sobre figuras (perímetro,
     área y volumen) y álgebra, salvo "Signos de agrupación", que va a operaciones combinadas.
@@ -155,8 +155,37 @@ el plan.
     uno de los propios de llevar (`reglas_preferidas` del generador); el resto se sortea.
   - **Características de la suma** (U2 L2): `26 + 41 = 41 + _` y `29 + (8 + 2) = 29 + _ = _`. Va sin
     íconos. El 0 no está en esa lección del libro de 2.º; se incluye en un 10 %.
-  - **Pendiente:** el libro trae en U1 L5 sumas y restas en la semirrecta con 3 cifras; quedaron
-    fuera de la 8a.
+  - Las sumas y restas en la semirrecta con 3 cifras de U1 L5 llegaron en la 8b.
+- **Decisiones de las lecciones de 2.º (fase 8b: U1 L3 y L5, U4, U6 L2 y U9 L2).** Las variantes y
+  proporciones exactas están en el docstring de cada generador.
+  - **Decenas y centenas completas** (U1 L3). Mitad numeración (`3 decenas y 14 unidades = _`,
+    `23 unidades = 2 decenas y _`, `4 centenas y 2 decenas = _ decenas`) y mitad operaciones con
+    decenas o centenas completas (`80 + 50`, `600 − 200`). En numeración los bloques se dibujan siempre
+    y **sin juntar**; en la solución se ven juntados.
+  - **Semirrecta con saltos** (U1 L5, versión 2 del generador). El 30 % de los problemas: saltos de 1,
+    10 o 100, desde 100 y sin pasar de 999. El libro también salta de 2 en 2 y de 5 en 5; no se
+    incluyó. Los problemas guardados con la versión 1 se siguen corrigiendo.
+  - **Pedir prestado.** U4 L1 pide siempre, y un 25 % tiene el 0 al final del minuendo (`50 − 27`,
+    `40 − 4`). En U4 L2 el 25 % no pide, el 45 % pide a las decenas y el 30 % a las centenas. En U4 L3
+    el 40 % tiene el 0 intermedio (`305 − 128`) y el resto pide dos veces.
+  - **Errores de pedir prestado** (`naturales/reglas_prestamo.py`): restó la cifra menor de la mayor,
+    pidió y no descontó, descontó sin necesidad, se equivocó con el 0 intermedio, tomó 0 menos un
+    número como el número y alineó mal. El banco siempre trae al menos uno propio
+    (`reglas_preferidas`).
+  - **Cinta** (U4 L4). Falta el total (45 %) o una parte (55 %), con totales de 6 a 20, como el libro.
+    El libro no compara dos cintas, así que no se hizo. En `? = _` el niño decide si suma o resta; en
+    `14 _ 9 = _` elige también el signo.
+  - **Longitudes** (U6 L2). El libro usa cm y mm, no m. Sin llevar ni pedir prestado, y los mm nunca
+    pasan de 9. Es el primer generador con el hueco de **cantidad**: el banco trae medidas completas
+    ("13 cm 9 mm") y el teclado, un hueco por unidad. Errores propios: mezcló las unidades, operó
+    solo una, y cambió una por otra.
+  - **Secuencias** (U9 L2), primera lección de `naturales.secuencias`. Pasos de 1, 2, 3, 4, 5, 7, 10 y
+    20; el 40 % desciende; el hueco va en cualquier posición, también la primera. Un 25 % pregunta
+    cuánto cambia cada vez (`Cada vez + 3`). Errores propios: otro paso, sentido contrario, repitió el
+    anterior, sumó 1 y se saltó un término. Los patrones de figuras o colores quedan fuera.
+  - **Prerrequisitos que cambiaron.** U1 L3 depende de U1 L2 y de 1.º U5 L2 y L3; U1 L5, también de
+    U1 L4 y de 1.º U7 L3; U2 L1, también de U1 L1; U2 L3, también de U1 L3; U4 L4, solo de 1.º U5 L2
+    y L3; U9 L2, también de U1 L2. U6 L2 no cambió (1.º U7 L2).
 - **Decisiones de las lecciones de numeración de 1.º (fase 5b).**
   - Formas, con su base común en `naturales/numeracion.py`: contar íconos, número desde su
     nombre, formar (`3 y 4 forman _`), secuencia (`12, 13, _, 15`), grupos de 10, decenas y
@@ -226,13 +255,22 @@ el plan.
     dar una pista. Se llenan tocando (1 o vacío): con dos sumandos la llevada solo puede ser 1, y así
     no se confunden con arrastrar la respuesta. No se califican. Cada toque se guarda como evento
     `llevada` con `{columna, valor}`. En la solución se ven las llevadas correctas.
+  - **Préstamos (fase 8b).** Es la notación del libro: tocar una cifra de arriba (C o D) la tacha y
+    escribe encima la cifra menos 1, y la columna de su derecha muestra su valor completo (15, no +10).
+    Tocar otra vez lo deshace. Un 0 no puede prestar: hay que tocar antes las centenas, y si no, sale
+    el aviso "El 0 no tiene nada que prestar. Toca primero las centenas."; así en `305 − 128` queda
+    2, 9 y 15. Se puede anotar siempre, aunque el problema no pida prestado, para no dar una pista. No
+    se califica, y cada toque se guarda como evento `prestamo` con `{columna, valor}`. En la solución
+    se ven los préstamos correctos.
   - No llevan íconos: las columnas ya muestran el valor de cada cifra, y no cabrían con "Comprobar".
-  - Van en el 65 % de los cálculos de U2 L1, el 75 % de U2 L3 y el 40 % de 1.º U7 L1 y L2.
+  - Van en el 65 % de los cálculos de U2 L1 y U4 L1, el 75 % de U2 L3 y U4 L2, el 80 % de U4 L3 y el
+    40 % de 1.º U7 L1 y L2.
 - **Bloques de base diez (fase 8a).** Placas de 100, barras de 10 y cubos, en SVG propio y a escala.
   Se eligieron en vez de un recipiente mayor del tema porque se ve que una placa son 10 barras, 999
   cabe en la pantalla y es lo que usa el libro. `presentacion: {"tipo": "bloques"}` es para contarlos; como
   apoyo reemplazan a los íconos cuando alguna cantidad llega a 100. El tema sigue en el enunciado,
-  con un recipiente para las centenas (barriles, cápsulas, praderas…).
+  con un recipiente para las centenas (barriles, cápsulas, praderas…). Con `partes` (fase 8b) se
+  dibujan sin juntar: 2 barras y 16 cubos.
 - **Ordenar.** Con 6 o más tarjetas van más angostas, para que quepan en una fila en la tablet
   vertical; también se puede arrastrar entre filas.
 - **Enunciados (fase 5a).** La referencia de estilo son los libros Panamáticas de cada grado, sin
@@ -254,9 +292,13 @@ el plan.
     solución se marca el número señalado.
   - En 2.º (fase 8a), `marcas_cada` puede ser 10 o 100. En horizontal, las 4 opciones van en una fila
     para que la semirrecta quede a la vista.
+  - Con saltos de 10 (fase 8b) el tramo visible es de 2 centenas, para que quepa el conteo de cada
+    salto.
   - `ProblemaOrdenar` lleva `enunciado`. `ESQUEMA_VERSION` sigue en 1, porque los campos nuevos
     son opcionales.
-- **Cinta** (`presentacion_especial`): se hará con la lección de 2.º que la usa.
+- **Cinta (fase 8b).** `presentacion: {"tipo": "cinta", …}`, en SVG propio: una barra partida en dos,
+  con el total en una llave encima, las partes a escala aproximada (con un ancho mínimo para que el
+  número quepa) y "?" en lo que falta. En la solución, el "?" se cambia por el número. No lleva íconos.
 
 ### Qué es genérico y qué es propio de cada tema
 
@@ -576,7 +618,8 @@ núcleo; en decimales todo sigue igual.
 
 - **Desde el principio:** qué opción eligió, si cambió de opción antes de confirmar, cuánto tardó
   y si usó la lectura en voz alta.
-  - Eventos que envía la pantalla con cada intento: `opcion_elegida`, `cambio_opcion`, `voz` y,
+  - Eventos que envía la pantalla con cada intento: `opcion_elegida`, `cambio_opcion`, `voz`, las
+    anotaciones de las columnas (`llevada` y `prestamo`) y,
     en la forma de ordenar, `orden_cambiado`. Cada uno lleva `ms` contado desde que se mostró el
     problema.
   - `tiempo_ms` se cuenta desde que empezó el intento: el primero, al mostrarse el problema; los
@@ -626,7 +669,7 @@ núcleo; en decimales todo sigue igual.
 | 7a. Entrada ✅ | Fechas de Panamá en todo el sistema y diagnóstico inicial adaptativo con dominio provisional |
 | 7b. Motivación ✅ | Nivel de jugador por experiencia, bono por dominar, medallas por lección, unidad e hito, mapa del camino con tema, barras de progreso, celebraciones, tienda con nivel reescalado y "Comprobar" siempre visible en tablet vertical |
 | 8a. Números hasta 999 y suma llevando ✅ | 7 generadores de 2.º (U1 L1, L2, L4, L5 y U2 L1 a L3), reglas de valor posicional y de llevar, forma en columnas (también en 1.º U7 L1 y L2), bloques de base diez, plantillas hasta 999 y saldo de puntos |
-| 8b. Resta de 2.º | Pedir prestado, cinta, longitudes y secuencias |
+| 8b. Resta, cinta, longitudes y secuencias ✅ | 7 generadores nuevos de 2.º (U1 L3, U4 L1 a L4, U6 L2 y U9 L2) y saltos de 3 cifras en U1 L5; reglas de pedir prestado, préstamos en las columnas, gráfica de cinta, banco de cantidades y primer camino de secuencias |
 | 8c. Multiplicación | Lecciones de multiplicación de 2.º |
 | 9. Lo que sigue | Plan para 3.º a 6.º y para pasar los decimales al núcleo (solo plan) |
 
@@ -637,10 +680,11 @@ núcleo; en decimales todo sigue igual.
   que los números están dentro del rango de la lección.
 - **Por regla de negocio:** pruebas unitarias del dominio, el reparto, la extensión, el refuerzo y
   el cierre automático de la asignación individual.
-- **Estado tras la fase 8a:** 802 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
-  las pruebas, de la integración continua y de las dependencias), y 242 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
-  problemas aleatorios en cerca de 1,4 s. Fracción, cantidad y teclado solo tienen pruebas de
-  Vitest hasta que un generador los produzca. El
+- **Estado tras la fase 8b:** 910 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
+  las pruebas, de la integración continua y de las dependencias), y 268 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
+  problemas aleatorios en cerca de 1,4 s. La cantidad y el teclado ya se prueban
+  completos con las longitudes (2.º U6 L2); la fracción solo tiene pruebas de Vitest hasta que un
+  generador la produzca. El
   workflow `.github/workflows/pruebas.yml` las ejecuta en cada push y pull request a `master`.
 
 ### Riesgos
@@ -689,8 +733,8 @@ núcleo; en decimales todo sigue igual.
    la fecha límite para que los demás equipos también puedan completarlo?
 10. **Traslado de un estudiante.** Si su profesor actual no lo quita del salón, nadie más puede
     asignarlo. ¿Debería poder hacerlo el administrador?
-11. **Prerrequisitos de la gráfica de cinta** (2.º U4 L4). Hoy depende de sumar llevando y de
-    restar pidiendo prestado con 2 cifras. Hay que verificar en Panamáticas qué rango usa.
+11. ~~**Prerrequisitos de la gráfica de cinta**~~ (2.º U4 L4). Resuelta en la fase 8b: el libro usa
+    totales de hasta 20, así que depende de sumar y restar hasta 20 (1.º U5 L2 y L3).
 12. **Medidas de volumen** (6.º U6 L4). Quedó excluida como cálculo sobre figuras, pero si es
     conversión de unidades debería incluirse como parcial, igual que las de superficie.
 13. **Grafo de prerrequisitos de 3.º a 6.º.** Pendiente; hace falta antes de construir esos grados.
@@ -700,10 +744,10 @@ núcleo; en decimales todo sigue igual.
     al recuperarla después de un repaso fallido.
 16. ~~**Saldo de puntos en el núcleo.**~~ Resuelta en la fase 8a: lo mismo que la experiencia de
     práctica (1 por problema terminado y 2 por acierto), sin el bono por dominar.
-17. **Prerrequisitos de sumar llevando** (2.º U2 L1). Llega a totales de 198, pero no depende de
-    ninguna lección de números de 3 cifras. ¿Debe depender de 2.º U1 L1 (el número 100)?
-18. **2.º U1 L3.** Está excluida como "emparejar objetos con colores", pero en la guía del docente es
-    numérica (10 decenas son 100, sumar decenas y centenas completas). ¿Se incluye?
+17. ~~**Prerrequisitos de sumar llevando**~~ (2.º U2 L1). Resuelta en la fase 8b: depende también de
+    2.º U1 L1 (el número 100), porque llega a totales de 198.
+18. ~~**2.º U1 L3.**~~ Resuelta en la fase 8b: es numérica (10 decenas son 100, sumar decenas y centenas
+    completas) y se incluye.
 
 ---
 

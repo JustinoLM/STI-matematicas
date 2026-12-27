@@ -189,13 +189,17 @@ grados:
              caminos: [naturales.numeracion], prerrequisitos: [g1-u06-l03]}
           - {id: g2-u01-l02, numero: 2, titulo: "Aprendamos sobre números de 3 cifras",
              caminos: [naturales.numeracion], prerrequisitos: [g2-u01-l01]}
-          - {id: g2-u01-l03, numero: 3, titulo: "Preparémonos para la suma y la resta", incluida: false,
-             motivo: "Emparejar objetos con colores: no es contenido numérico."}
+          - {id: g2-u01-l03, numero: 3, titulo: "Preparémonos para la suma y la resta",
+             caminos: [naturales.numeracion, naturales.suma, naturales.resta],
+             prerrequisitos: [g2-u01-l02, g1-u05-l02, g1-u05-l03],
+             notas: "Reagrupar (15 decenas son 1 centena y 5 decenas) y sumar y restar decenas y centenas completas (50 + 80, 150 − 60)."}
           - {id: g2-u01-l04, numero: 4, titulo: "Usemos la semirrecta numérica con números de 3 cifras",
              caminos: [naturales.numeracion], presentacion: semirrecta,
              prerrequisitos: [g2-u01-l02, g1-u06-l04]}
           - {id: g2-u01-l05, numero: 5, titulo: "Comparemos números menores de 1000",
-             caminos: [naturales.numeracion], prerrequisitos: [g2-u01-l02, g1-u06-l05]}
+             caminos: [naturales.numeracion, naturales.suma, naturales.resta],
+             prerrequisitos: [g2-u01-l02, g2-u01-l04, g1-u06-l05, g1-u07-l03],
+             notas: "Incluye sumar y restar en la semirrecta con números de 3 cifras (clases 5.2 y 5.3 de Panamáticas)."}
           - {id: g2-u01-l06, numero: 6, titulo: "Aprendamos sobre números ordinales y números romanos", incluida: false,
              motivo: "Ordinales y números romanos: quedan fuera por ahora."}
 
@@ -203,11 +207,12 @@ grados:
         titulo: "Aprendamos más sobre la suma"
         lecciones:
           - {id: g2-u02-l01, numero: 1, titulo: "Sumemos números hasta de 2 cifras llevando",
-             caminos: [naturales.suma], prerrequisitos: [g1-u07-l01, g1-u05-l02]}
+             caminos: [naturales.suma], prerrequisitos: [g1-u07-l01, g1-u05-l02, g2-u01-l01],
+             notas: "Los totales llegan a 198: por eso depende del número 100."}
           - {id: g2-u02-l02, numero: 2, titulo: "Reconozcamos características de la suma",
              caminos: [naturales.suma], prerrequisitos: [g1-u07-l01]}
           - {id: g2-u02-l03, numero: 3, titulo: "Sumemos números de 3 cifras sin llevar y llevando",
-             caminos: [naturales.suma], prerrequisitos: [g2-u02-l01, g2-u01-l02]}
+             caminos: [naturales.suma], prerrequisitos: [g2-u02-l01, g2-u01-l02, g2-u01-l03]}
 
       - numero: 3
         titulo: "Conozcamos segmentos, rectas y figuras geométricas"
@@ -228,7 +233,8 @@ grados:
              caminos: [naturales.resta], prerrequisitos: [g2-u04-l02]}
           - {id: g2-u04-l04, numero: 4, titulo: "Sumemos y restemos con la gráfica de cinta",
              caminos: [naturales.suma, naturales.resta], presentacion: cinta,
-             prerrequisitos: [g2-u02-l01, g2-u04-l01]}
+             prerrequisitos: [g1-u05-l02, g1-u05-l03],
+             notas: "El libro usa totales hasta 20: se decide si sumar o restar, sin llevar ni pedir prestado en columnas."}
 
       - numero: 5
         titulo: "Comencemos a multiplicar"
@@ -245,7 +251,7 @@ grados:
              motivo: "Medir con regla e instrumentos requiere percibir; queda fuera por ahora."}
           - {id: g2-u06-l02, numero: 2, titulo: "Sumemos y restemos longitudes",
              caminos: [naturales.suma, naturales.resta], prerrequisitos: [g1-u07-l02],
-             notas: "Hueco de cantidad con unidad (25 cm + 13 cm = _ cm). No requiere llevar."}
+             notas: "Hueco de cantidad con unidad (25 cm + 13 cm = _ cm; 10 cm 5 mm + 3 cm 4 mm = _ cm _ mm). En cm y mm, sin llevar ni pedir prestado."}
 
       - numero: 7
         titulo: "Sigamos multiplicando"
@@ -269,7 +275,8 @@ grados:
           - {id: g2-u09-l01, numero: 1, titulo: "Organicemos datos en tablas de frecuencias y gráficas", incluida: false,
              motivo: "Estadística: queda fuera por ahora (revisar en la fase 9)."}
           - {id: g2-u09-l02, numero: 2, titulo: "Reconozcamos patrones y secuencias numéricas",
-             caminos: [naturales.secuencias], prerrequisitos: [g1-u04-l03]}
+             caminos: [naturales.secuencias], prerrequisitos: [g1-u04-l03, g2-u01-l02],
+             notas: "Solo patrones numéricos; los de figuras o colores quedan fuera."}
 
   # ════════════════════════════════════════════════════════════════════════════
   # De 3.º a 6.º: lecciones con su camino; el grafo de prerrequisitos queda pendiente.

@@ -8,7 +8,8 @@ Lo común a las lecciones de suma y resta con naturales (1.º y 2.º grado).
   - "faltante": `a + _ = c` (hueco en medio);
   - "pasos":    la estrategia del libro como huecos, por ejemplo `9 + 4 = 10 + _ = _`;
   - "semirrecta" y "anotar": la presentación especial de la semirrecta (ver semirrecta());
-  - "conmutativa" y "asociativa": las características de la suma (2.º, U2 L2).
+  - "conmutativa" y "asociativa": las características de la suma (2.º, U2 L2);
+  - "cinta" y "cinta_signo": la gráfica de cinta (2.º, U4 L4), `? = _` y `14 _ 9 = _`.
 - Columnas (fase 8a): no es otra forma sino otra presentación del cálculo de dos números
   (ver columnas()). La expresión, el hueco, el banco y las reglas de error son los mismos.
 - GeneradorNaturales: la base de estos generadores. Cada lección solo da su planteo (números,
@@ -41,6 +42,7 @@ from app.nucleo.problema import (
     RefHueco,
     Segmento,
     Simbolo,
+    Texto,
 )
 
 SUMA = "+"
@@ -68,9 +70,11 @@ SEMIRRECTA = "semirrecta"   # resolver en la semirrecta: `a + b = _` con los sal
 ANOTAR = "anotar"           # anotar la operación que muestran los saltos: `_ _ _ = _`
 CONMUTATIVA = "conmutativa"  # `26 + 41 = 41 + _`
 ASOCIATIVA = "asociativa"    # `29 + (8 + 2) = 29 + _ = _`
+CINTA = "cinta"              # `? = _`: solo la gráfica dice si hay que sumar o restar
+CINTA_SIGNO = "cinta_signo"  # `14 _ 9 = _`: se elige el signo y el resultado
 
 # Formas que, con el signo oculto, pasan a cálculo: solo se pregunta el signo
-FORMAS_CON_SIGNO = (FALTANTE, PASOS, CONMUTATIVA, ASOCIATIVA)
+FORMAS_CON_SIGNO = (FALTANTE, PASOS, CONMUTATIVA, ASOCIATIVA, CINTA, CINTA_SIGNO)
 
 
 def hueco_operador(i: int) -> str:
@@ -210,9 +214,11 @@ def ventana_semirrecta(inicio: int, llegada: int, salto: int, *, minimo: int = 0
 
 
 def semirrecta(inicio: int, op: str, avance: int, salto: int, *, desde: int, hasta: int,
-               etiquetas_cada: int, mostrar_llegada: bool) -> dict[str, Any]:
+               etiquetas_cada: int, mostrar_llegada: bool, marcas_cada: int = 1) -> dict[str, Any]:
     """Presentación de la semirrecta: el punto de inicio y `avance / salto` saltos de `salto`
     hacia la derecha (suma) o la izquierda (resta). Sin la llegada, salvo que se pida."""
+    if (inicio - desde) % marcas_cada or salto % marcas_cada:
+        raise ValueError("El inicio y los saltos deben caer en marcas de la semirrecta")
     if avance % salto:
         raise ValueError("El avance debe ser múltiplo del salto")
     llegada = operar(inicio, op, avance)
@@ -222,7 +228,7 @@ def semirrecta(inicio: int, op: str, avance: int, salto: int, *, desde: int, has
         "tipo": "semirrecta",
         "desde": desde,
         "hasta": hasta,
-        "marcas_cada": 1,
+        "marcas_cada": marcas_cada,
         "etiquetas_cada": etiquetas_cada,
         "inicio": inicio,
         "salto": salto,
@@ -241,23 +247,45 @@ def semirrecta(inicio: int, op: str, avance: int, salto: int, *, desde: int, has
 LUGARES = ("U", "D", "C")   # de derecha a izquierda
 
 
-def columnas(numeros: Sequence[int], op: str, lugares: int, *, con_llevadas: bool) -> dict[str, Any]:
+def columnas(numeros: Sequence[int], op: str, lugares: int, *, con_llevadas: bool,
+             con_prestamos: bool = False) -> dict[str, Any]:
     """Presentación en columnas: los dos números alineados, el signo a la izquierda y la raya.
 
     `lugares` es cuántas columnas se dibujan (2: D y U; 3: C, D y U); lo fija la lección, no el
     problema, para no revelar si el resultado pasa a las centenas. `con_llevadas` pone un recuadro
     opcional sobre cada columna que puede recibir una llevada (todas menos las unidades), lleve o no
-    este problema: así tampoco revela nada, y se ve si el estudiante lleva sin que haga falta."""
+    este problema: así tampoco revela nada, y se ve si el estudiante lleva sin que haga falta.
+
+    `con_prestamos` (resta, fase 8b) dice qué cifras de arriba se pueden tocar para anotar que prestan 1 a
+    la columna de su derecha: todas menos las unidades, pida o no prestado el problema."""
     if max(numeros) >= 10 ** lugares or not 2 <= lugares <= len(LUGARES):
         raise ValueError("Los números no caben en las columnas")
     nombres = list(LUGARES[:lugares])
-    return {
+    p = {
         "tipo": "columnas",
         "numeros": list(numeros),
         "signo": op,
         "columnas": nombres[::-1],
         "llevadas": nombres[:0:-1] if con_llevadas else [],
     }
+    if con_prestamos:
+        p["prestamos"] = nombres[:0:-1]
+    return p
+
+
+# ---------------------------------------------------------------------------
+# Cinta
+# ---------------------------------------------------------------------------
+
+FALTA_TOTAL, FALTA_PARTE1, FALTA_PARTE2 = "total", "parte1", "parte2"
+
+
+def cinta(numeros: Sequence[int], falta: str) -> dict[str, Any]:
+    """Gráfica de cinta: una barra partida en dos, con el total encima. Lo que falta va en None ("?").
+    Si falta el total, `numeros` son las dos partes; si falta una parte, el total y la parte conocida."""
+    a, b = numeros
+    total, partes = {FALTA_TOTAL: (None, [a, b]), FALTA_PARTE1: (a, [None, b]), FALTA_PARTE2: (a, [b, None])}[falta]
+    return {"tipo": "cinta", "total": total, "partes": partes}
 
 
 # ---------------------------------------------------------------------------
@@ -285,6 +313,7 @@ class GeneradorNaturales(GeneradorLeccion):
     PROPORCION_COLUMNAS: float = 0.0
     LUGARES_COLUMNAS: int = 2
     CON_LLEVADAS: bool = False
+    CON_PRESTAMOS: bool = False
 
     # --- Lo propio de cada lección ---
 
@@ -309,7 +338,7 @@ class GeneradorNaturales(GeneradorLeccion):
                     and len(pl.numeros) == 2 and pl.presentacion is None
                     and rng.random() < self.PROPORCION_COLUMNAS):
                 pl.presentacion = columnas(pl.numeros, pl.operaciones[0], self.LUGARES_COLUMNAS,
-                                           con_llevadas=self.CON_LLEVADAS)
+                                           con_llevadas=self.CON_LLEVADAS, con_prestamos=self.CON_PRESTAMOS)
             return self._armar(pl, modos, rng)
         raise RuntimeError(f"{self.leccion_id}: no se pudo plantear un problema válido")
 
@@ -340,6 +369,14 @@ class GeneradorNaturales(GeneradorLeccion):
             segmentos, paso = segmentos_asociativa(nums, pl.extra["parentesis"])
             pl.paso = paso
             huecos = {HUECO_PASO: HuecoNumero(HUECO_PASO, _dec(paso)),
+                      HUECO_RESULTADO: HuecoNumero(HUECO_RESULTADO, _dec(r))}
+        elif pl.forma == CINTA:
+            segmentos = [Texto("?"), Simbolo("="), RefHueco(HUECO_RESULTADO)]
+            huecos = {HUECO_RESULTADO: HuecoNumero(HUECO_RESULTADO, _dec(r))}
+        elif pl.forma == CINTA_SIGNO:
+            segmentos = [Numero(_dec(nums[0])), RefHueco(HUECO_OPERADOR), Numero(_dec(nums[1])), Simbolo("="),
+                         RefHueco(HUECO_RESULTADO)]
+            huecos = {HUECO_OPERADOR: HuecoOpcion(HUECO_OPERADOR, OPCIONES_SUMA_RESTA, OPCION_DE_SIGNO[ops[0]]),
                       HUECO_RESULTADO: HuecoNumero(HUECO_RESULTADO, _dec(r))}
         elif modos.mostrar_signo:
             segmentos.append(Numero(_dec(nums[0])))
@@ -448,6 +485,12 @@ def _coherente(p: ProblemaExpresion, nums: list[int], ops: list[str], forma: str
     if forma == ASOCIATIVA:
         par = nums[:2] if p.datos["parentesis"] == 0 else nums[1:]
         return h[HUECO_PASO].correcta == sum(par) and h[HUECO_RESULTADO].correcta == r
+    if (p.presentacion or {}).get("tipo") == "cinta" and p.presentacion != cinta(nums, p.datos["falta"]):
+        return False
+    if forma == CINTA:
+        return h[HUECO_RESULTADO].correcta == r
+    if forma == CINTA_SIGNO:
+        return h[HUECO_RESULTADO].correcta == r and h[HUECO_OPERADOR].correcta == OPCION_DE_SIGNO[ops[0]]
     if (p.presentacion or {}).get("tipo") == "columnas" and p.presentacion["numeros"] != nums:
         return False
     fijos = [s.valor for s in p.segmentos if isinstance(s, Numero)]
@@ -509,6 +552,43 @@ def pista_por_columnas(a: int, b: int, nivel: int) -> str:
     return texto
 
 
+def pista_resta_por_columnas(a: int, b: int, nivel: int) -> str:
+    """Resta columna por columna, de derecha a izquierda, pidiendo prestado donde hace falta. Con un 0 en
+    medio (305 − 128) la decena primero recibe de la centena y después presta."""
+    if nivel == 1:
+        return "Resta columna por columna. Empieza por las unidades y sigue hacia la izquierda."
+    arriba = [int(c) for c in reversed(str(a))]
+    abajo = [b // 10 ** i % 10 for i in range(len(arriba))]
+    con = next((i for i, (x, y) in enumerate(zip(arriba, abajo)) if x < y), None)
+    if con is None:
+        cuentas = ". ".join(f"{_NOMBRE_LUGAR[i].capitalize()}: {x} − {y}" for i, (x, y) in enumerate(zip(arriba, abajo)))
+        return cuentas + "." if nivel == 2 else f"En todas las columnas alcanza, así que no pides prestado. {cuentas}."
+    x, y = arriba[con], abajo[con]
+    presta = next(j for j in range(con + 1, len(arriba)) if arriba[j])
+    if nivel == 2:
+        texto = f"{_NOMBRE_LUGAR[con].capitalize()}: {x} − {y} no alcanza. "
+        if presta == con + 1:
+            return texto + f"Pide 1 a las {_NOMBRE_LUGAR[presta]}."
+        return texto + f"Las {_NOMBRE_LUGAR[con + 1]} tienen 0: pide primero 1 a las {_NOMBRE_LUGAR[presta]}."
+    quedan = [f"las {_NOMBRE_LUGAR[presta]} quedan en {arriba[presta] - 1}"]
+    quedan += [f"las {_NOMBRE_LUGAR[j]} en 9" for j in range(presta - 1, con, -1)]
+    texto = f"{', '.join(quedan)} y las {_NOMBRE_LUGAR[con]} son {x + 10}: {x + 10} − {y} = {x + 10 - y}."
+    sigue = arriba[con + 1] - 1 if presta == con + 1 else 9
+    otra = " (tampoco alcanza: pide otra vez)" if sigue < abajo[con + 1] else ""
+    return f"{texto[0].upper()}{texto[1:]} Ahora sigue con {sigue} − {abajo[con + 1]}{otra}."
+
+
+def pista_cinta(nums: Sequence[int], ops: Sequence[str], nivel: int) -> str:
+    a, b = nums
+    if ops[0] == SUMA:
+        return {1: "Mira dónde está el signo de pregunta: arriba, en la cinta entera, o en un pedazo.",
+                2: "Falta la cinta entera. Para saber cuánto mide, junta los dos pedazos.",
+                3: f"Los pedazos son {a} y {b}. Suma {a} + {b}."}[nivel]
+    return {1: "Mira dónde está el signo de pregunta: arriba, en la cinta entera, o en un pedazo.",
+            2: f"La cinta entera es {a} y ya conoces un pedazo. Quita ese pedazo.",
+            3: f"A {a} quítale {b}: {a} − {b}."}[nivel]
+
+
 def segmentos_asociativa(nums: Sequence[int], parentesis: int) -> tuple[list[Segmento], int]:
     """`29 + (8 + 2) = 29 + _ = _` (parentesis = 1) o `(4 + 6) + 14 = _ + 14 = _` (parentesis = 0).
     Devuelve los segmentos y el valor del paréntesis."""
@@ -539,6 +619,9 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
             2: f"Empieza con {nums[0]}. ¿Llegas a {r} si sumas o si restas el siguiente número?",
             3: f"Después del primer signo tienes {parciales(nums, ops)[0]}. Ahora busca el segundo signo.",
         }[nivel]
+
+    if forma in (CINTA, CINTA_SIGNO):
+        return pista_cinta(nums, ops, nivel)
 
     if forma in (SEMIRRECTA, ANOTAR):
         salto = p.datos.get("salto", 1)
@@ -631,6 +714,8 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
         intermedios = _contar(a, SUMA, b)
         return (f"Cuenta desde {a}: {intermedios}… ¿qué número sigue?" if intermedios
                 else f"¿Qué número viene después del {a}?")
+    if a >= 100 or (a >= 20 and pide_prestado(a, b)):
+        return pista_resta_por_columnas(a, b, nivel)
     if a >= 10 and b >= 10:
         return {
             1: "Resta las unidades con las unidades y las decenas con las decenas.",

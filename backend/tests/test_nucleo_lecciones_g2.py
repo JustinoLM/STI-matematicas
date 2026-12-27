@@ -20,11 +20,13 @@ from app.nucleo.lecciones.naturales import reglas_llevar as ll
 from app.nucleo.lecciones.naturales import reglas_tres_cifras as r3
 from app.nucleo.lecciones.naturales import tres_cifras as t3
 from app.nucleo.lecciones.naturales.comun import (
+    ANOTAR,
     ASOCIATIVA,
     CALCULO,
     CONMUTATIVA,
     FALTANTE,
     RESTA,
+    SEMIRRECTA,
     SUMA,
     Planteo,
     lleva,
@@ -70,7 +72,10 @@ def error(leccion_id, p, hueco, respuesta) -> str:
 
 @pytest.mark.parametrize("leccion_id", [N1, N2, N4, N5])
 def test_proporcion_de_cada_forma_de_numeracion(leccion_id):
-    esperadas = obtener_generador(leccion_id).FORMAS
+    gen = obtener_generador(leccion_id)
+    esperadas = gen.FORMAS if leccion_id != N5 else {
+        **{f: x * (1 - gen.PROPORCION_OPERACIONES) for f, x in gen.numeracion.FORMAS.items()},
+        SEMIRRECTA: 0.6 * gen.PROPORCION_OPERACIONES, ANOTAR: 0.4 * gen.PROPORCION_OPERACIONES}
     reales = proporciones(leccion_id, lambda p: p.datos["forma"])
     assert set(reales) == set(esperadas)
     for forma, x in esperadas.items():
@@ -89,6 +94,7 @@ def test_proporcion_de_cada_tipo_de_suma(leccion_id):
 def test_los_pesos_suman_uno():
     for leccion_id in (N1, N2, N4, N5, S1, S2, S3):
         gen = obtener_generador(leccion_id)
+        gen = gen.numeracion if leccion_id == N5 else gen
         assert sum((gen.TIPOS if leccion_id in (S1, S2, S3) else gen.FORMAS).values()) == pytest.approx(1)
 
 

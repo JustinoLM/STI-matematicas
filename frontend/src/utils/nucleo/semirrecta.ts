@@ -28,6 +28,8 @@ export const Y_LINEA = 100;
 export const MIN_SEPARACION_CONTEO = 16;
 /** Separación mínima entre dos números de la línea; si no, el del inicio o la llegada baja una fila */
 export const MIN_SEPARACION_NUMEROS = 30;
+/** Con números de 3 cifras (2.º, fase 8b) */
+export const MIN_SEPARACION_3_CIFRAS = 44;
 
 export interface Marca {
   valor: number;
@@ -126,12 +128,13 @@ export function geometriaSemirrecta(
 
   const etiquetadas = marcas.filter(m => m.etiqueta);
   const numerosExtra: NumeroExtra[] = [];
+  const separacionMinima = p.hasta >= 100 ? MIN_SEPARACION_3_CIFRAS : MIN_SEPARACION_NUMEROS;
   const extras: [number, 'inicio' | 'llegada'][] = [[p.inicio, 'inicio']];
   if (verLlegada) extras.push([llegadaValor, 'llegada']);
   for (const [valor, tipo] of extras) {
     if (valor % p.etiquetas_cada === 0) continue;
     const x = xDe(valor);
-    const abajo = etiquetadas.some(m => Math.abs(m.x - x) < MIN_SEPARACION_NUMEROS);
+    const abajo = etiquetadas.some(m => Math.abs(m.x - x) < separacionMinima);
     numerosExtra.push({ valor, x, tipo, abajo });
   }
 

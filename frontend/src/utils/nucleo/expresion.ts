@@ -25,3 +25,13 @@ export function tamanoExpresion(segmentos: Segmento[]): TamanoExpresion {
   if (ancho > 10) return 'muy_larga';
   return ancho > 7 ? 'larga' : 'normal';
 }
+
+/** Letra de una ficha del banco. 90086: más pequeña, para que las 4 opciones quepan en una fila.
+ * "13 cm 9 mm" (fase 8b): en una sola línea; esas fichas van de dos en dos. */
+export function claseTextoFicha(texto: string): string {
+  if (texto.length >= 7) return 'text-4xl whitespace-nowrap md:landscape:px-1 md:landscape:text-2xl xl:landscape:text-3xl';
+  return texto.length >= 5 || esMedida(texto) ? 'text-4xl whitespace-nowrap' : '';
+}
+
+/** "13 cm 9 mm", "8 cm" */
+export const esMedida = (texto: string) => /^\d+ \D/.test(texto);

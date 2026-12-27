@@ -25,7 +25,10 @@ import { getErrorMessage } from '@/services/api';
 import { nucleoService } from '@/services/nucleoService';
 import type { Lugar, Problema, ProblemaTurno, Respuestas, ResultadoRespuesta, EnvioRespuesta } from '@/types/nucleo';
 import { useVoz } from '@/hooks/useVoz';
+import { cn } from '@/lib/utils';
 import { RegistroEventos } from '@/utils/nucleo/eventos';
+import { tocarPrestamo, type Prestamos } from '@/utils/nucleo/columnas';
+import { claseTextoFicha } from '@/utils/nucleo/expresion';
 import { instruccion, textoParaLeer } from '@/utils/nucleo/lectura';
 import { textoEnunciado, vocabularioDelTema } from '@/utils/nucleo/plantillas';
 import {
@@ -42,6 +45,7 @@ import {
 } from '@/utils/nucleo/respuestas';
 import { BancoRespuestas, CLASES_FICHA, type DatosFicha } from './BancoRespuestas';
 import { Bloques } from './Bloques';
+import { Cinta } from './Cinta';
 import { Enunciado } from './Enunciado';
 import { Expresion } from './Expresion';
 import { Iconos } from './Iconos';
@@ -86,6 +90,7 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [llevadas, setLlevadas] = useState<Partial<Record<Lugar, boolean>>>({});
+  const [prestamos, setPrestamos] = useState<Prestamos>({});
 
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -141,6 +146,21 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
     const anotada = !llevadas[lugar];
     registro.current!.registrar({ tipo: 'llevada', valor: { columna: lugar, valor: anotada ? 1 : null } });
     setLlevadas({ ...llevadas, [lugar]: anotada });
+  };
+
+  // ── Columnas: pedir prestado tocando una cifra de arriba (tampoco se califica) ──
+  const alPrestar = (lugar: Lugar) => {
+    const pres = problema.forma === 'expresion' ? problema.presentacion : null;
+    if (pres?.tipo !== 'columnas') return;
+    const toque = tocarPrestamo(pres.numeros[0], pres.columnas, prestamos, lugar);
+    if (!toque) {
+      setMensaje(lugar === 'D' && pres.columnas.includes('C')
+        ? 'El 0 no tiene nada que prestar. Toca primero las centenas.' : 'El 0 no tiene nada que prestar.');
+      return;
+    }
+    setMensaje(null);
+    registro.current!.registrarVarios(toque.cambios.map(valor => ({ tipo: 'prestamo', valor })));
+    setPrestamos(toque.prestamos);
   };
 
   // ── Voz ──────────────────────────────────────────────────────────────────
@@ -208,7 +228,9 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
         {presentacion?.tipo === 'conteo' ? (
           <Iconos cantidades={presentacion.cantidades} icono={icono} />
         ) : presentacion?.tipo === 'bloques' ? (
-          <Bloques cantidad={presentacion.cantidades[0]} />
+          <Bloques cantidad={presentacion.cantidades[0]} partes={presentacion.partes} />
+        ) : presentacion?.tipo === 'cinta' ? (
+          <Cinta presentacion={presentacion} />
         ) : iconos.length > 0 && (
           <Iconos cantidades={iconos} icono={icono} />
         )}
@@ -225,6 +247,8 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
             huecoArrastrando={arrastrando?.huecoId ?? null}
             llevadas={llevadas}
             onLlevada={alLlevar}
+            prestamos={prestamos}
+            onPrestamo={alPrestar}
           />
         ) : (
           <OrdenarTarjetas tarjetas={tarjetas} ascendente={problema.ascendente} onCambio={alOrdenar}
@@ -287,7 +311,7 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
       autoScroll={false}>
       {contenido}
       <DragOverlay dropAnimation={null}>
-        {arrastrando ? <span className={CLASES_FICHA}>{arrastrando.texto}</span> : null}
+        {arrastrando ? <span className={cn(CLASES_FICHA, claseTextoFicha(arrastrando.texto))}>{arrastrando.texto}</span> : null}
       </DragOverlay>
     </DndContext>
   );

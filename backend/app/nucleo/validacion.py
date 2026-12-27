@@ -122,7 +122,10 @@ def interpretar_cantidad(hueco: HuecoCantidad, crudo: Any) -> tuple[Decimal, ...
         valores = crudo
     else:
         raise RespuestaMalFormada("Se esperaba una cantidad con unidades")
-    return tuple(interpretar_numero(v) for v in valores)
+    cantidad = tuple(interpretar_numero(v) for v in valores)
+    if hueco.banco is not None and cantidad not in {o.valor for o in hueco.banco}:
+        raise RespuestaMalFormada("La respuesta no es una de las opciones del banco")
+    return cantidad
 
 
 def interpretar(hueco: Hueco, crudo: Any) -> ValorHueco:

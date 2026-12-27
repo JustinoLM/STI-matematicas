@@ -13,7 +13,8 @@ GeneradorLeccion registrada en app/nucleo/registro.py. Lo propio de la lección 
 
 Lo genérico lo da la clase base:
 
-- crear(rng, modos): genera el problema y, en modo banco, arma el banco de cada hueco numérico;
+- crear(rng, modos): genera el problema y, en modo banco, arma el banco de cada hueco de número o de
+  cantidad con unidades;
 - corregir(problema, respuestas): valida cada hueco y clasifica el error de los incorrectos.
 
 El generador no guarda estado: todo lo que necesita después (reglas de error, pistas) sale del
@@ -25,10 +26,17 @@ from abc import ABC, abstractmethod
 from decimal import Decimal
 from typing import Any, ClassVar, Sequence
 
-from app.nucleo.banco import armar_banco
+from app.nucleo.banco import armar_banco, armar_banco_cantidad
 from app.nucleo.errores import ReglaError, clasificar, distractores
 from app.nucleo.modos import ModoRespuesta, ModosProblema
-from app.nucleo.problema import HuecoNumero, OpcionBanco, Problema, ProblemaExpresion
+from app.nucleo.problema import (
+    HuecoCantidad,
+    HuecoNumero,
+    OpcionBanco,
+    OpcionCantidad,
+    Problema,
+    ProblemaExpresion,
+)
 from app.nucleo.validacion import ResultadoValidacion, validar
 
 NIVELES_PISTA = (1, 2, 3)
@@ -82,16 +90,20 @@ class GeneradorLeccion(ABC):
             raise ValueError("El generador cambió los modos del problema")
         if modos.respuesta == ModoRespuesta.BANCO and isinstance(problema, ProblemaExpresion):
             for hueco in problema.huecos.values():
-                if isinstance(hueco, HuecoNumero):
+                if isinstance(hueco, (HuecoNumero, HuecoCantidad)):
                     hueco.banco = self.banco(problema, hueco.id, modos.opciones_banco, rng)
         return problema
 
     def banco(
         self, problema: ProblemaExpresion, hueco_id: str, cantidad: int, rng: random.Random
-    ) -> list[OpcionBanco]:
+    ) -> list[OpcionBanco] | list[OpcionCantidad]:
         hueco = problema.huecos[hueco_id]
+        if isinstance(hueco, HuecoCantidad):
+            return armar_banco_cantidad(
+                correcta=hueco.correcta, distractores=distractores(self.reglas_error(), problema, hueco_id),
+                cantidad=cantidad, rng=rng, es_valido=self.es_valido, preferidas=self.reglas_preferidas)
         if not isinstance(hueco, HuecoNumero):
-            raise TypeError("El banco solo se arma para huecos numéricos")
+            raise TypeError("El banco solo se arma para huecos de número o de cantidad")
         return armar_banco(
             correcta=hueco.correcta,
             distractores=distractores(self.reglas_error(), problema, hueco_id),

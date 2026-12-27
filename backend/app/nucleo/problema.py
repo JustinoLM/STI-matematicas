@@ -97,6 +97,13 @@ class OpcionBanco:
         return texto_numero(self.valor)
 
 
+@dataclass(frozen=True)
+class OpcionCantidad:
+    """Opción del banco de un hueco de cantidad: la cantidad completa, un valor por unidad (13 cm 9 mm)."""
+    valor: tuple[Decimal, ...]
+    regla: Optional[str] = None
+
+
 @dataclass
 class HuecoNumero:
     id: str
@@ -144,6 +151,7 @@ class HuecoCantidad:
     correcta: tuple[Decimal, ...]
     factores: Optional[tuple[Decimal, ...]] = None
     acepta_sin_normalizar: bool = False
+    banco: Optional[list[OpcionCantidad]] = None   # solo en modo banco (fase 8b)
     tipo: ClassVar[str] = "cantidad"
 
     def __post_init__(self):
@@ -279,6 +287,11 @@ def _hueco_a_dict(h: Hueco, incluir_respuestas: bool) -> dict:
             d["correcta"] = [texto_numero(v) for v in h.correcta]
             d["factores"] = [texto_numero(f) for f in h.factores] if h.factores else None
             d["acepta_sin_normalizar"] = h.acepta_sin_normalizar
+        if h.banco is not None:
+            d["banco"] = [
+                {"valor": [texto_numero(v) for v in o.valor], **({"regla": o.regla} if incluir_respuestas else {})}
+                for o in h.banco
+            ]
     return d
 
 
@@ -305,13 +318,15 @@ def _hueco_desde_dict(d: dict) -> Hueco:
             acepta_equivalente=bool(d.get("acepta_equivalente", True)),
         )
     if tipo == "cantidad":
-        factores = d.get("factores")
+        factores, banco = d.get("factores"), d.get("banco")
         return HuecoCantidad(
             id=d["id"],
             unidades=tuple(d["unidades"]),
             correcta=tuple(_dec(v) for v in d["correcta"]),
             factores=tuple(_dec(f) for f in factores) if factores else None,
             acepta_sin_normalizar=bool(d.get("acepta_sin_normalizar", False)),
+            banco=[OpcionCantidad(tuple(_dec(v) for v in o["valor"]), o.get("regla")) for o in banco]
+            if banco is not None else None,
         )
     raise ValueError(f"Tipo de hueco desconocido: {tipo}")
 

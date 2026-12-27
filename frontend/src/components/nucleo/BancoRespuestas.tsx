@@ -9,6 +9,7 @@
 
 import { useDraggable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
+import { claseTextoFicha, esMedida } from '@/utils/nucleo/expresion';
 
 export const ID_FICHA = (huecoId: string, valor: string) => `ficha:${huecoId}:${valor}`;
 
@@ -41,7 +42,7 @@ function Ficha({ huecoId, valor, texto, enHueco, deshabilitada, estrecha }: Dato
       style={{ touchAction: 'none' }}
       className={cn(
         CLASES_FICHA,
-        texto.length >= 5 && 'text-4xl',          // 90086: que las 4 opciones quepan en una fila
+        claseTextoFicha(texto),
         estrecha && 'md:landscape:min-w-[4.75rem] md:landscape:px-1 md:landscape:text-3xl',
         'cursor-grab active:cursor-grabbing',
         enHueco && 'border-dashed bg-sky-50 text-sky-700',
@@ -73,6 +74,8 @@ export function BancoRespuestas({ huecoId, fichas, valorEnHueco, deshabilitado, 
       className={cn(
         'flex flex-wrap items-center justify-center gap-4 rounded-3xl bg-slate-100/80 p-4 md:landscape:gap-3 md:landscape:p-2',
         fichas.some(f => f.texto.length >= 5) && 'gap-3 px-3',
+        fichas.length === 4 && fichas.some(f => f.texto.length >= 3) && 'gap-3 px-2',
+        fichas.some(f => esMedida(f.texto)) && 'grid grid-cols-2 justify-items-stretch md:landscape:gap-2',
         // Con 4 opciones en la columna de respuesta (horizontal): 2 × 2 en vez de 3 + 1
         fichas.length === 4 && 'md:landscape:grid md:landscape:justify-items-center',
         fichas.length === 4 && (enFila ? 'md:landscape:grid-cols-4 md:landscape:gap-2' : 'md:landscape:grid-cols-2'),

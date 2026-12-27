@@ -94,13 +94,21 @@ export function camposDeHueco(h: Hueco): Campo[] {
 
 /** ¿El hueco se responde arrastrando del banco (o sus opciones)? */
 export function seArrastra(h: Hueco): boolean {
-  return h.tipo === 'opcion' || (h.tipo === 'numero' && !!h.banco);
+  return h.tipo === 'opcion' || ((h.tipo === 'numero' || h.tipo === 'cantidad') && !!h.banco);
+}
+
+/** Una cantidad con sus unidades, como se lee en la ficha: "13 cm 9 mm" */
+export function textoCantidad(unidades: string[], valores: string[]): string {
+  return unidades.map((u, i) => `${valores[i]} ${u}`).join(' ');
 }
 
 /** Fichas que se arrastran a un hueco: las opciones del banco o las del hueco de opción */
 export function fichasDeHueco(h: Hueco): { valor: string; texto: string }[] {
   if (h.tipo === 'opcion') return h.opciones.map(o => ({ valor: o.id, texto: o.texto }));
   if (h.tipo === 'numero' && h.banco) return h.banco.map(o => ({ valor: o.valor, texto: o.valor }));
+  if (h.tipo === 'cantidad' && h.banco) {
+    return h.banco.map(o => textoCantidad(h.unidades, o.valor)).map(t => ({ valor: t, texto: t }));
+  }
   return [];
 }
 
@@ -108,7 +116,7 @@ export function fichasDeHueco(h: Hueco): { valor: string; texto: string }[] {
 
 export function huecoCompleto(h: Hueco, v: ValorHueco | undefined): boolean {
   if (v === undefined) return false;
-  if (h.tipo === 'numero' || h.tipo === 'opcion') return typeof v === 'string' && v !== '';
+  if (seArrastra(h) || h.tipo === 'numero' || h.tipo === 'opcion') return typeof v === 'string' && v !== '';
   if (typeof v !== 'object') return false;
   if (h.tipo === 'fraccion') {
     const f = v as ValorFraccion;
@@ -132,7 +140,9 @@ export function armarRespuestas(p: Problema, respuestas: Respuestas, orden?: str
       const f = v as ValorFraccion;
       salida[h.id] = { numerador: f.numerador, denominador: f.denominador };
     } else if (h.tipo === 'cantidad') {
-      salida[h.id] = Object.fromEntries(h.unidades.map(u => [u, (v as Record<string, string>)[u]]));
+      // Con banco, el valor en pantalla es el texto de la ficha: se envían los números de esa opción
+      const elegida = h.banco?.find(o => textoCantidad(h.unidades, o.valor) === v)?.valor;
+      salida[h.id] = Object.fromEntries(h.unidades.map((u, i) => [u, elegida ? elegida[i] : (v as Record<string, string>)[u]]));
     } else {
       salida[h.id] = v;
     }
@@ -148,7 +158,9 @@ export function respuestasDesdeSolucion(p: Problema, solucion: Record<string, un
     const s = solucion[h.id];
     if (s === undefined) continue;
     if (typeof s === 'string') r[h.id] = s;
-    else if (s && typeof s === 'object') {
+    else if (h.tipo === 'cantidad' && h.banco) {
+      r[h.id] = textoCantidad(h.unidades, h.unidades.map(u => String((s as Record<string, unknown>)[u])));
+    } else if (s && typeof s === 'object') {
       r[h.id] = Object.fromEntries(Object.entries(s as Record<string, unknown>).map(([k, x]) => [k, String(x)]));
     }
   }

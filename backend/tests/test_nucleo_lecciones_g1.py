@@ -41,8 +41,10 @@ from app.nucleo.lecciones.naturales.comun import (
     pide_prestado,
     valor,
 )
+from app.nucleo.lecciones.naturales.mixto import GeneradorMixto
 from app.nucleo.modos import ModoRespuesta, ModosProblema
 from app.nucleo.problema import (
+    HuecoCantidad,
     HuecoNumero,
     HuecoOpcion,
     Numero,
@@ -56,7 +58,7 @@ from app.nucleo.registro import GENERADORES, obtener_generador
 D = Decimal
 N = 1200
 LECCIONES = sorted(GENERADORES)
-NUMERACION = [k for k in LECCIONES if GENERADORES[k].caminos == ("naturales.numeracion",)]
+NUMERACION = [k for k in LECCIONES if not {"naturales.suma", "naturales.resta"} & set(GENERADORES[k].caminos)]
 OPERACIONES = [k for k in LECCIONES if k not in NUMERACION]
 
 COMBINACIONES = [
@@ -72,6 +74,12 @@ def problemas(gen, n=N, semilla=20261112):
     rng = random.Random(semilla)
     for k in range(n):
         yield gen.crear(rng, COMBINACIONES[k % len(COMBINACIONES)])
+
+
+def es_de_operaciones(p) -> bool:
+    """¿Es de suma y resta? En las lecciones mixtas (2.º, U1 L3 y L5) una parte es de numeración."""
+    gen = obtener_generador(p.leccion_id)
+    return not isinstance(gen, GeneradorMixto) or gen.parte(p) is gen.operaciones
 
 
 _CACHE: dict[str, list] = {}
@@ -102,7 +110,7 @@ def test_muchos_problemas_aleatorios(leccion_id):
     gen = obtener_generador(leccion_id)
     for p in muestra(leccion_id):
         assert gen.en_rango(p), p.datos
-        if leccion_id in OPERACIONES:
+        if leccion_id in OPERACIONES and es_de_operaciones(p):
             nums, ops = p.datos["numeros"], p.datos["operaciones"]
             assert all(x >= 0 for x in [*nums, *parciales(nums, ops)])
 
@@ -118,17 +126,18 @@ def test_muchos_problemas_aleatorios(leccion_id):
             continue
 
         for h in p.huecos.values():
-            if isinstance(h, HuecoNumero) and p.modos.respuesta == ModoRespuesta.BANCO:
+            if isinstance(h, (HuecoNumero, HuecoCantidad)) and p.modos.respuesta == ModoRespuesta.BANCO:
                 valores = [o.valor for o in h.banco]
                 assert len(h.banco) == p.modos.opciones_banco
                 assert len(set(valores)) == len(valores)
                 assert valores.count(h.correcta) == 1
-                assert all(v >= 0 and v == v.to_integral_value() for v in valores)
+                sueltos = [x for v in valores for x in (v if isinstance(v, tuple) else (v,))]
+                assert all(v >= 0 and v == v.to_integral_value() for v in sueltos)
                 # Cada incorrecta con regla se clasifica con esa misma regla
                 for o in h.banco:
                     if o.regla is not None:
                         assert gen.clasificar_error(p, h.id, o.valor) == o.regla
-            elif isinstance(h, HuecoNumero):
+            elif isinstance(h, (HuecoNumero, HuecoCantidad)):
                 assert h.banco is None
 
 
@@ -138,9 +147,9 @@ def test_signo_oculto_sin_ambiguedad(leccion_id):
     gen = obtener_generador(leccion_id)
     vistos = 0
     for p in muestra(leccion_id):
-        ops_huecos = [h for h in p.huecos.values() if isinstance(h, HuecoOpcion)]
-        if p.modos.mostrar_signo or p.datos["forma"] == ANOTAR:
+        if p.modos.mostrar_signo or p.datos["forma"] == ANOTAR or not es_de_operaciones(p):
             continue
+        ops_huecos = [h for h in p.huecos.values() if isinstance(h, HuecoOpcion)]
         vistos += 1
         assert ops_huecos and all(h.id.startswith(HUECO_OPERADOR) for h in ops_huecos)
         correctas = 0
@@ -153,9 +162,13 @@ def test_signo_oculto_sin_ambiguedad(leccion_id):
 @pytest.mark.parametrize("leccion_id", OPERACIONES)
 def test_enunciado_e_iconos_salen_del_mismo_dato(leccion_id):
     for p in muestra(leccion_id)[:300]:
+        if not es_de_operaciones(p):
+            continue
         e = p.enunciado
         assert e["situacion"] and 0 <= e["variante"] < 1000
         visibles = [s.valor for s in p.segmentos if isinstance(s, Numero)]
+        if (p.presentacion or {}).get("tipo") == "cinta":        # en `? = _` los números están en la cinta
+            visibles += [D(x) for x in (p.presentacion["total"], *p.presentacion["partes"]) if x is not None]
         # Las cantidades del enunciado son números que se ven en la expresión
         assert all(D(c) in visibles for c in e["cantidades"])
         if p.iconos is not None:

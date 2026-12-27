@@ -1,5 +1,6 @@
 """
-Base de "Sumemos y restemos en la semirrecta numérica" (U5 L5 hasta 20 y U7 L3 hasta 99).
+Base de "Sumemos y restemos en la semirrecta numérica" (U5 L5 hasta 20, U7 L3 hasta 99 y, en 2.º,
+U1 L5 hasta 999).
 
 Panamáticas 1.º, clases 5.1 a 5.3 (U5) y 3.1 a 3.3 (U7): la suma avanza hacia la derecha y la
 resta retrocede hacia la izquierda desde el primer número. Dos ejercicios:
@@ -32,6 +33,7 @@ class Semirrecta(GeneradorNaturales):
     admite_iconos = False
     PROPORCION_ANOTAR = 0.4
     MAXIMO = 20
+    MARCAS: dict[int, int] = {}      # salto → cada cuánto va una marca (por defecto, una por número)
 
     def numeros(self, rng: random.Random, op: str) -> tuple[int, int, int]:   # pragma: no cover
         """(inicio, avance, salto) dentro del rango de la lección."""
@@ -48,7 +50,7 @@ class Semirrecta(GeneradorNaturales):
         llegada = operar(a, op, b)
         desde, hasta, etiquetas = self.ventana(a, llegada, salto)
         pres = semirrecta(a, op, b, salto, desde=desde, hasta=hasta, etiquetas_cada=etiquetas,
-                          mostrar_llegada=forma == ANOTAR)
+                          mostrar_llegada=forma == ANOTAR, marcas_cada=self.MARCAS.get(salto, 1))
         return Planteo([a, b], [op], forma=forma, presentacion=pres)
 
     def rango_ok(self, datos) -> bool:

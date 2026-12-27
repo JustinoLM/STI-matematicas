@@ -18,7 +18,7 @@ Familias:
 Ejemplos: 3 + 2 → restó 1, contó uno de menos 4, de más 6, copió 3 o 2. 13 − 9 → restó el menor
 del mayor 16. 32 + 20 → sumó las decenas como unidades 34. 8 + 5 = 10 + _ → escribió el 5 o el 2.
 
-Las reglas de llevar (2.º grado) están en reglas_llevar.py; las de pedir prestado llegan en la fase 8b.
+Las reglas de llevar (2.º grado) están en reglas_llevar.py y las de pedir prestado en reglas_prestamo.py.
 """
 
 from decimal import Decimal
@@ -162,6 +162,13 @@ def _paso_resta(c: _Ctx) -> list[int]:
     return [b, u, abs(u - b)]                  # 13 − 9 = _ + 3: escribió 9, 3 o 6
 
 
+def _saltos_como_uno(c: _Ctx, signo: int) -> list[int]:
+    if c.salto < 10:
+        return []
+    cuantos = c.nums[1] // c.salto
+    return [cuantos] if c.hueco == HUECO_NUMERO2 else [c.nums[0] + signo * cuantos]
+
+
 _R, _P, _F, _N1, _N2, _O = (HUECO_RESULTADO, HUECO_PASO, HUECO_FALTANTE, HUECO_NUMERO1, HUECO_NUMERO2,
                             HUECO_OPERADOR)
 _NUMERICOS = (_R, _P, _F, _N1, _N2)
@@ -188,6 +195,9 @@ S_SEMIRRECTA_REVES = _regla("naturales.suma.semirrecta_al_reves",
                             lambda c: [c.r])
 S_SALTOS = _regla("naturales.suma.conto_mal_los_saltos", "Contó un salto de más o de menos",
                   SUMA, (_R, _N2), lambda c: [c.correcta - c.salto, c.correcta + c.salto] if c.salto > 1 else [])
+S_SALTOS_COMO_UNO = _regla("naturales.suma.conto_los_saltos_como_uno",
+                           "Contó cada salto de 10 o de 100 como si fuera 1 (110 + 50 → 115)", SUMA, (_R, _N2),
+                           lambda c: _saltos_como_uno(c, 1))
 S_UNO_MENOS = _regla("naturales.suma.conto_uno_menos",
                      "Contó uno de menos (empezó a contar desde el primer número)",
                      SUMA, _NUMERICOS, lambda c: [c.correcta - 1])
@@ -223,6 +233,9 @@ R_SEMIRRECTA_REVES = _regla("naturales.resta.semirrecta_al_reves",
                             lambda c: [c.r])
 R_SALTOS = _regla("naturales.resta.conto_mal_los_saltos", "Contó un salto de más o de menos",
                   RESTA, (_R, _N2), lambda c: [c.correcta - c.salto, c.correcta + c.salto] if c.salto > 1 else [])
+R_SALTOS_COMO_UNO = _regla("naturales.resta.conto_los_saltos_como_uno",
+                           "Contó cada salto de 10 o de 100 como si fuera 1 (560 − 90 → 551)", RESTA, (_R, _N2),
+                           lambda c: _saltos_como_uno(c, -1))
 R_UNO_MENOS = _regla("naturales.resta.conto_uno_menos", "Quitó uno de menos", RESTA, _NUMERICOS,
                      lambda c: [c.correcta + 1])
 R_UNO_MAS = _regla("naturales.resta.conto_uno_mas", "Quitó uno de más", RESTA, _NUMERICOS,

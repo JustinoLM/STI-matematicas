@@ -30,11 +30,18 @@ from app.nucleo.lecciones.naturales.g1_u07_l02 import RestemosHasta99
 from app.nucleo.lecciones.naturales.g1_u07_l03 import SemirrectaHasta99
 from app.nucleo.lecciones.naturales.g2_u01_l01 import ElNumero100
 from app.nucleo.lecciones.naturales.g2_u01_l02 import NumerosDe3Cifras
+from app.nucleo.lecciones.naturales.g2_u01_l03 import PreparemonosParaSumarYRestar
 from app.nucleo.lecciones.naturales.g2_u01_l04 import SemirrectaHasta999
 from app.nucleo.lecciones.naturales.g2_u01_l05 import CompararHasta999
 from app.nucleo.lecciones.naturales.g2_u02_l01 import SumemosLlevando2Cifras
 from app.nucleo.lecciones.naturales.g2_u02_l02 import CaracteristicasDeLaSuma
 from app.nucleo.lecciones.naturales.g2_u02_l03 import SumemosDe3Cifras
+from app.nucleo.lecciones.naturales.g2_u04_l01 import RestemosPidiendo2Cifras
+from app.nucleo.lecciones.naturales.g2_u04_l02 import RestemosPidiendoUnaVez
+from app.nucleo.lecciones.naturales.g2_u04_l03 import RestemosPidiendoDosVeces
+from app.nucleo.lecciones.naturales.g2_u04_l04 import GraficaDeCinta
+from app.nucleo.lecciones.naturales.g2_u06_l02 import SumemosYRestemosLongitudes
+from app.nucleo.lecciones.naturales.g2_u09_l02 import PatronesYSecuencias
 
 GENERADORES: dict[str, GeneradorLeccion] = {
     g.leccion_id: g
@@ -70,6 +77,15 @@ GENERADORES: dict[str, GeneradorLeccion] = {
         SumemosLlevando2Cifras(),
         CaracteristicasDeLaSuma(),
         SumemosDe3Cifras(),
+        # 2.º grado: decenas y centenas completas, resta pidiendo prestado, cinta, longitudes y
+        # secuencias (U1 L3, U4, U6 y U9; fase 8b)
+        PreparemonosParaSumarYRestar(),
+        RestemosPidiendo2Cifras(),
+        RestemosPidiendoUnaVez(),
+        RestemosPidiendoDosVeces(),
+        GraficaDeCinta(),
+        SumemosYRestemosLongitudes(),
+        PatronesYSecuencias(),
     )
 }
 

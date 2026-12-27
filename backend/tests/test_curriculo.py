@@ -95,7 +95,7 @@ def test_el_archivo_real_refleja_el_programa_entero():
     assert {lec.grado for lec in programa.lecciones} == {1, 2, 3, 4, 5, 6}
     assert [lec.orden_programa for lec in programa.lecciones] == list(range(1, 169))
     incluidas = {g: sum(1 for lec in programa.lecciones if lec.grado == g and lec.incluida) for g in (1, 2)}
-    assert incluidas == {1: 21, 2: 17}
+    assert incluidas == {1: 21, 2: 18}
     for lec in programa.lecciones:
         if not lec.incluida:
             assert lec.motivo_exclusion
@@ -117,8 +117,14 @@ def test_decisiones_del_archivo_real():
     programa = leer_programa()
     assert programa.leccion("g1-u03-l03").caminos == ["naturales.suma", "naturales.resta"]
     assert programa.leccion("g2-u04-l04").presentacion_especial == "cinta"
-    assert programa.leccion("g2-u01-l03").incluida is False
-    assert programa.leccion("g2-u02-l01").prerrequisitos == ["g1-u07-l01", "g1-u05-l02"]
+    # Fase 8b: preguntas 17 (el total llega a 198), 18 (U1 L3 es numérica) y 11 (la cinta usa totales hasta 20)
+    assert programa.leccion("g2-u02-l01").prerrequisitos == ["g1-u07-l01", "g1-u05-l02", "g2-u01-l01"]
+    preparar = programa.leccion("g2-u01-l03")
+    assert preparar.incluida and preparar.caminos == ["naturales.numeracion", "naturales.suma", "naturales.resta"]
+    assert preparar.prerrequisitos == ["g2-u01-l02", "g1-u05-l02", "g1-u05-l03"]
+    assert "g2-u01-l03" in programa.leccion("g2-u02-l03").prerrequisitos
+    assert programa.leccion("g2-u04-l04").prerrequisitos == ["g1-u05-l02", "g1-u05-l03"]
+    assert programa.leccion("g2-u09-l02").prerrequisitos == ["g1-u04-l03", "g2-u01-l02"]
     tiempo = programa.leccion("g3-u07-l03")
     assert tiempo.parcial and "reloj" in tiempo.nota_parcial
     assert programa.leccion("g5-u02-l02").cubierta_por == "sistema_decimales"

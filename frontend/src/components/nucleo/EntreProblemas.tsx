@@ -11,9 +11,11 @@ import { VictoryEffect, type AnimationType } from '@/components/practice/Victory
 import { useThemeStore } from '@/store/themeStore';
 import { EFECTOS } from '@/types/shop';
 import type { Problema, ResultadoRespuesta } from '@/types/nucleo';
+import { partesDeLaSolucion } from '@/utils/nucleo/bloques';
 import { vocabularioDelTema } from '@/utils/nucleo/plantillas';
 import { respuestasDesdeSolucion } from '@/utils/nucleo/respuestas';
 import { Bloques } from './Bloques';
+import { Cinta } from './Cinta';
 import { Expresion } from './Expresion';
 import { PuntosTienda } from './PuntosTienda';
 import { ListaCelebraciones } from './motivacion/Celebraciones';
@@ -39,7 +41,7 @@ export function EntreProblemas({ resultado, problema, onSiguiente }: EntreProble
   const [mostrarEfecto, setMostrarEfecto] = useState(!!efecto?.config?.animacion);
 
   return (
-    <div className="flex flex-col items-center gap-8 py-6 text-center" data-testid="entre-problemas">
+    <div className="flex flex-col items-center gap-8 py-6 text-center md:landscape:gap-4 md:landscape:py-0" data-testid="entre-problemas">
       {resultado.correcto ? (
         <>
           <div className="flex gap-3 text-yellow-400 animate-in zoom-in duration-500">
@@ -63,15 +65,23 @@ export function EntreProblemas({ resultado, problema, onSiguiente }: EntreProble
               saltarin={vocabularioDelTema(temaActivoId).saltarin} />
           )}
           {problema.forma === 'expresion' && problema.presentacion?.tipo === 'bloques' && (
-            <Bloques cantidad={problema.presentacion.cantidades[0]} />
+            <div className="flex w-full justify-center md:landscape:[&_svg]:max-h-[12rem]">
+              <Bloques cantidad={problema.presentacion.cantidades[0]}
+                partes={partesDeLaSolucion(problema, problema.presentacion.cantidades[0])} />
+            </div>
+          )}
+          {problema.forma === 'expresion' && problema.presentacion?.tipo === 'cinta' && (
+            <Cinta presentacion={problema.presentacion} completa />
           )}
           {problema.forma === 'expresion' && resultado.solucion ? (
             <Expresion problema={problema} respuestas={respuestasDesdeSolucion(problema, resultado.solucion)} soloLectura />
           ) : problema.forma === 'ordenar' && Array.isArray(resultado.solucion?.orden) ? (
             <p className="text-5xl font-bold tracking-wide">{(resultado.solucion!.orden as string[]).join('  ')}</p>
           ) : null}
-          <p className="text-2xl text-slate-600">¡Sigue practicando, lo vas a lograr!</p>
-          <PuntosTienda puntos={resultado.saldo_ganado} />
+          <div className="flex flex-col items-center gap-8 md:landscape:flex-row md:landscape:gap-6">
+            <p className="text-2xl text-slate-600">¡Sigue practicando, lo vas a lograr!</p>
+            <PuntosTienda puntos={resultado.saldo_ganado} />
+          </div>
         </>
       )}
 

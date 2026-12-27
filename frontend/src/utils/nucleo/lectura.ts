@@ -23,6 +23,14 @@ const SIMBOLOS_LEIDOS: Record<string, string> = {
   ')': ',',
 };
 
+/** Unidades de longitud, para que la voz no deletree "c m" */
+const UNIDADES_LEIDAS: Record<string, [string, string]> = { cm: ['centímetro', 'centímetros'], mm: ['milímetro', 'milímetros'] };
+
+/** "10 cm 1 mm" → "10 centímetros 1 milímetro" */
+function leerMedidas(texto: string): string {
+  return texto.replace(/(\d+) (cm|mm)\b/g, (_t, n: string, u: string) => `${n} ${UNIDADES_LEIDAS[u][n === '1' ? 0 : 1]}`);
+}
+
 const RELACIONES = new Set(['<', '>', '=']);
 
 function esHuecoDeSigno(h: Hueco): boolean {
@@ -56,15 +64,30 @@ export function instruccion(p: Problema): string {
   const verbo = arrastra ? 'Arrastra' : 'Escribe';
   const pres = p.presentacion;
   if (pres?.tipo === 'conteo') return `Cuenta. ${verbo} el número.`;
+  if (pres?.tipo === 'bloques' && pres.partes) return `Mira los bloques. ${verbo} el número que falta.`;
   if (pres?.tipo === 'bloques') return `Cuenta las placas de 100, las barras de 10 y los cubos. ${verbo} el número.`;
   if (pres?.tipo === 'columnas') {
     const toca = pres.llevadas.length > 0 ? ' Si llevas 1, toca el recuadro de arriba.' : '';
-    return `Empieza por las unidades.${toca} ${verbo} el resultado.`;
+    const presta = pres.prestamos?.length ? ' Si pides prestado, toca la cifra de arriba.' : '';
+    return `Empieza por las unidades.${toca}${presta} ${verbo} el resultado.`;
+  }
+  if (pres?.tipo === 'cinta') {
+    return p.huecos.some(esHuecoDeSigno) ? `Mira la cinta: ¿sumas o restas? ${verbo} el signo y el número.`
+      : `Mira la cinta: ¿sumas o restas? ${verbo} el número que falta.`;
+  }
+  const cantidad = p.huecos.find(h => h.tipo === 'cantidad');
+  if (cantidad?.tipo === 'cantidad' && cantidad.unidades.every(u => u in UNIDADES_LEIDAS)) {
+    return arrastra ? 'Arrastra la medida que falta.'
+      : `Escribe los ${cantidad.unidades.map(u => UNIDADES_LEIDAS[u][1]).join(' y los ')}.`;
   }
   if (pres?.tipo === 'semirrecta' && pres.ejercicio === 'leer') return `${verbo} el número que señala la flecha.`;
   if (p.huecos.some(h => h.id.startsWith('termino'))) {
     return p.huecos.length > 1 ? `Completa la secuencia. ${verbo} los números que faltan.`
       : `Completa la secuencia. ${verbo} el número que falta.`;
+  }
+  // Patrón: el signo y cuánto cambia cada vez
+  if (p.huecos.length === 2 && p.huecos.some(h => h.id === 'paso') && p.huecos.some(h => h.id === 'operador')) {
+    return `Mira cuánto cambia de un número al siguiente. ${verbo} el signo y el número.`;
   }
   if (tieneParentesis(p)) {
     return `Suma primero lo que está entre paréntesis. ${verbo} los números que faltan.`;
@@ -78,7 +101,7 @@ export function instruccion(p: Problema): string {
 function leerSegmento(s: Segmento, huecos: Map<string, Hueco>): string {
   switch (s.tipo) {
     case 'texto':
-      return s.texto;
+      return s.texto === '?' ? 'El número que falta' : s.texto;
     case 'numero':
       return s.valor;
     case 'fraccion':
@@ -90,7 +113,7 @@ function leerSegmento(s: Segmento, huecos: Map<string, Hueco>): string {
       if (h && esFlecha(h)) return '¿cuál?';
       if (h && esComparacion(h)) return '¿mayor, menor o igual?';
       if (h && h.tipo === 'opcion') return '¿qué signo?';
-      if (h && h.tipo === 'cantidad') return `¿cuántos ${h.unidades.join(' y cuántos ')}?`;
+      if (h && h.tipo === 'cantidad') return `¿cuántos ${h.unidades.map(u => UNIDADES_LEIDAS[u]?.[1] ?? u).join(' y cuántos ')}?`;
       return '¿cuánto?';
     }
   }
@@ -107,7 +130,7 @@ export function textoParaLeer(p: Problema, temaId?: string | null): string {
   let expresion = p.segmentos.map(s => leerSegmento(s, huecos)).join(' ');
   if (tieneParentesis(p)) expresion = expresion.replace(/ ,/g, ',').replace(/^, /, '');
   const enunciado = textoEnunciado(p, temaId);
-  return `${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${expresion}`;
+  return leerMedidas(`${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${expresion}`);
 }
 
 /** Elige una voz en español; null si el navegador no tiene ninguna */

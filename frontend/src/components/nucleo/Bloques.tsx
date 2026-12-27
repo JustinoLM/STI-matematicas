@@ -24,10 +24,12 @@ interface BloquesProps {
   /** De apoyo junto a la expresión (no son el problema): todas las cantidades de la fila, para dibujarlas
    * más pequeñas y a la misma escala */
   apoyo?: number[];
+  /** Sin juntar: 2 barras y 16 cubos en vez de 36 (fase 8b) */
+  partes?: number[];
 }
 
-export function Bloques({ cantidad, apoyo }: BloquesProps) {
-  const g = geometriaBloques(cantidad, apoyo ? 5 : 3);
+export function Bloques({ cantidad, apoyo, partes }: BloquesProps) {
+  const g = geometriaBloques(cantidad, apoyo || (partes && partes[1] < 10) ? 5 : 3, partes);
   const mayor = Math.max(...(apoyo ?? []).map(n => geometriaBloques(n, 5).ancho));
   const parte = apoyo && apoyo.length > 1 ? 90 / apoyo.length : 100;         // % de la fila para el más ancho
   return (
