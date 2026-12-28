@@ -520,19 +520,25 @@ def _contar(desde: int, op: str, cuantos: int) -> str:
     return ", ".join(str(n) for n in seq)
 
 
+def cuenta(n: int, uno: str, varios: str) -> str:
+    """"1 decena", "3 decenas"."""
+    return f"{n} {uno if n == 1 else varios}"
+
+
 _NOMBRE_LUGAR = ("unidades", "decenas", "centenas", "unidades de mil")
 
 
-def pista_por_columnas(a: int, b: int, nivel: int) -> str:
-    """Suma columna por columna, de derecha a izquierda, llevando donde hace falta."""
+def pista_por_columnas(a: int, b: int, nivel: int, en_columnas: bool = True) -> str:
+    """Suma lugar por lugar, de derecha a izquierda, llevando donde hace falta. Solo habla de las columnas
+    si el problema está escrito en columnas."""
     if nivel == 1:
-        return "Suma columna por columna. Empieza por las unidades y sigue hacia la izquierda."
+        return ("Suma columna por columna. " if en_columnas else "Imagina un número debajo del otro. ") \
+            + "Empieza por las unidades y sigue hacia la izquierda."
     pasos, llevada, lugar = [], 0, 0
     x, y = a, b
     while x or y:
         s = x % 10 + y % 10 + llevada
-        cuenta = f"{x % 10} + {y % 10}" + (" + 1 que llevas" if llevada else "")
-        pasos.append((cuenta, s))
+        pasos.append((f"{x % 10} + {y % 10}" + (" + 1 que llevas" if llevada else ""), s))
         llevada = s // 10
         x, y, lugar = x // 10, y // 10, lugar + 1
     con = next((i for i, (_, s) in enumerate(pasos) if s >= 10), None)
@@ -540,29 +546,30 @@ def pista_por_columnas(a: int, b: int, nivel: int) -> str:
         cuentas = [f"{_NOMBRE_LUGAR[i].capitalize()}: {c}" for i, (c, _) in enumerate(pasos)]
         if nivel == 2:
             return ". ".join(cuentas) + "."
-        return "En ninguna columna pasas de 9, así que no llevas. " + ". ".join(cuentas) + "."
-    cuenta, s = pasos[con]
+        return "En ningún lugar pasas de 9, así que no llevas. " + ". ".join(cuentas) + "."
+    operacion, s = pasos[con]
     if nivel == 2:
-        return (f"{_NOMBRE_LUGAR[con].capitalize()}: {cuenta}. Si pasas de 9, escribe las {_NOMBRE_LUGAR[0]} "
+        return (f"{_NOMBRE_LUGAR[con].capitalize()}: {operacion}. Si pasas de 9, escribe las {_NOMBRE_LUGAR[0]} "
                 "y lleva 1." if con == 0 else
-                f"Mira las {_NOMBRE_LUGAR[con]}: {cuenta}. Si pasas de 9, lleva 1 a la siguiente columna.")
-    texto = f"En las {_NOMBRE_LUGAR[con]}, {cuenta} = {s}: escribe {s % 10} y lleva 1 a las {_NOMBRE_LUGAR[con + 1]}."
+                f"Mira las {_NOMBRE_LUGAR[con]}: {operacion}. Si pasas de 9, lleva 1 a las {_NOMBRE_LUGAR[con + 1]}.")
+    texto = f"En las {_NOMBRE_LUGAR[con]}, {operacion} = {s}: escribe {s % 10} y lleva 1 a las {_NOMBRE_LUGAR[con + 1]}."
     if con + 1 < len(pasos):
         texto += f" Ahora suma {pasos[con + 1][0]}."
     return texto
 
 
-def pista_resta_por_columnas(a: int, b: int, nivel: int) -> str:
-    """Resta columna por columna, de derecha a izquierda, pidiendo prestado donde hace falta. Con un 0 en
+def pista_resta_por_columnas(a: int, b: int, nivel: int, en_columnas: bool = True) -> str:
+    """Resta lugar por lugar, de derecha a izquierda, pidiendo prestado donde hace falta. Con un 0 en
     medio (305 − 128) la decena primero recibe de la centena y después presta."""
     if nivel == 1:
-        return "Resta columna por columna. Empieza por las unidades y sigue hacia la izquierda."
+        return ("Resta columna por columna. " if en_columnas else "Imagina un número debajo del otro. ") \
+            + "Empieza por las unidades y sigue hacia la izquierda."
     arriba = [int(c) for c in reversed(str(a))]
     abajo = [b // 10 ** i % 10 for i in range(len(arriba))]
     con = next((i for i, (x, y) in enumerate(zip(arriba, abajo)) if x < y), None)
     if con is None:
         cuentas = ". ".join(f"{_NOMBRE_LUGAR[i].capitalize()}: {x} − {y}" for i, (x, y) in enumerate(zip(arriba, abajo)))
-        return cuentas + "." if nivel == 2 else f"En todas las columnas alcanza, así que no pides prestado. {cuentas}."
+        return cuentas + "." if nivel == 2 else f"En todos los lugares alcanza, así que no pides prestado. {cuentas}."
     x, y = arriba[con], abajo[con]
     presta = next(j for j in range(con + 1, len(arriba)) if arriba[j])
     if nivel == 2:
@@ -572,14 +579,19 @@ def pista_resta_por_columnas(a: int, b: int, nivel: int) -> str:
         return texto + f"Las {_NOMBRE_LUGAR[con + 1]} tienen 0: pide primero 1 a las {_NOMBRE_LUGAR[presta]}."
     quedan = [f"las {_NOMBRE_LUGAR[presta]} quedan en {arriba[presta] - 1}"]
     quedan += [f"las {_NOMBRE_LUGAR[j]} en 9" for j in range(presta - 1, con, -1)]
-    texto = f"{', '.join(quedan)} y las {_NOMBRE_LUGAR[con]} son {x + 10}: {x + 10} − {y} = {x + 10 - y}."
+    # 35 − 26 = 9: si el resultado es esa sola cifra, la cuenta se deja sin hacer
+    hecha = f" = {x + 10 - y}" if a - b != x + 10 - y else ""
+    texto = f"{', '.join(quedan)} y las {_NOMBRE_LUGAR[con]} son {x + 10}: {x + 10} − {y}{hecha}."
     sigue = arriba[con + 1] - 1 if presta == con + 1 else 9
     otra = " (tampoco alcanza: pide otra vez)" if sigue < abajo[con + 1] else ""
     return f"{texto[0].upper()}{texto[1:]} Ahora sigue con {sigue} − {abajo[con + 1]}{otra}."
 
 
-def pista_cinta(nums: Sequence[int], ops: Sequence[str], nivel: int) -> str:
+def pista_cinta(nums: Sequence[int], ops: Sequence[str], nivel: int, falta_signo: bool = False) -> str:
     a, b = nums
+    if nivel == 3 and falta_signo:
+        return (f"Junta los pedazos de {a} y {b}. ¿Qué signo usamos para juntar?" if ops[0] == SUMA else
+                f"A {a} quítale {b}. ¿Qué signo usamos para quitar?")
     if ops[0] == SUMA:
         return {1: "Mira dónde está el signo de pregunta: arriba, en la cinta entera, o en un pedazo.",
                 2: "Falta la cinta entera. Para saber cuánto mide, junta los dos pedazos.",
@@ -601,9 +613,21 @@ def segmentos_asociativa(nums: Sequence[int], parentesis: int) -> tuple[list[Seg
              RefHueco(HUECO_RESULTADO)], nums[1] + nums[2])
 
 
+def _pista_distancia(menor: int, mayor: int, nivel: int) -> str:
+    """Niveles 2 y 3 para saber cuánto hay entre dos números lejanos: de 10 en 10 y luego de 1 en 1."""
+    decenas, sueltos = divmod(mayor - menor, 10)
+    if nivel == 2:
+        return f"Cuenta de 10 en 10 desde {menor}, sin pasarte de {mayor}. Levanta un dedo cada vez."
+    if sueltos:
+        return (f"De 10 en 10 llegas a {menor + 10 * decenas}. Sigue de 1 en 1 hasta {mayor} "
+                "y junta las dos cuentas.")
+    return f"Cada dedo vale 10. ¿Cuántos dedos levantaste para llegar a {mayor}?"
+
+
 def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
     nums, ops, forma = datos_naturales(p)
     r = valor(nums, ops)
+    en_columnas = (p.presentacion or {}).get("tipo") == "columnas"
     if not p.modos.mostrar_signo and forma != ANOTAR:
         if len(ops) == 1:
             a, b = nums
@@ -616,12 +640,12 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
             }[nivel]
         return {
             1: "Prueba los signos uno por uno, de izquierda a derecha.",
-            2: f"Empieza con {nums[0]}. ¿Llegas a {r} si sumas o si restas el siguiente número?",
+            2: f"Tienes que llegar a {r}. Empieza con {nums[0]} y prueba primero a sumar {nums[1]}.",
             3: f"Después del primer signo tienes {parciales(nums, ops)[0]}. Ahora busca el segundo signo.",
         }[nivel]
 
     if forma in (CINTA, CINTA_SIGNO):
-        return pista_cinta(nums, ops, nivel)
+        return pista_cinta(nums, ops, nivel, falta_signo=forma == CINTA_SIGNO)
 
     if forma in (SEMIRRECTA, ANOTAR):
         salto = p.datos.get("salto", 1)
@@ -631,18 +655,20 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
             return {
                 1: "El punto grande es el número de partida. Las flechas son los saltos.",
                 2: f"Los saltos van hacia la {lado}: si avanzan sumamos, si retroceden restamos.",
-                3: (f"Empieza en {a}. Cuenta cuánto avanzan los saltos, de {salto} en {salto}." if salto > 1 else
-                    f"Empieza en {a}. Cuenta los saltos uno por uno."),
+                3: ("Primero escribe dónde está el punto grande. Después cuenta los saltos "
+                    + (f"de {salto} en {salto}." if salto > 1 else "uno por uno.")),
             }[nivel]
         return {
             1: f"Pon el dedo en el {a} de la semirrecta.",
             2: (f"Ahora muévete {b} lugares hacia la {lado}, de {salto} en {salto}." if salto > 1 else
-                f"Ahora da {b} saltos hacia la {lado}."),
+                f"Ahora da {cuenta(b, 'salto', 'saltos')} hacia la {lado}."),
             3: f"Mira el último salto: ¿en qué número cae? Está a la {lado} del {a}.",
         }[nivel]
 
     if forma == FALTANTE:
         a, b = nums
+        if nivel > 1 and abs(r - a) > 10:
+            return _pista_distancia(min(a, r), max(a, r), nivel)
         if ops[0] == SUMA:
             return {
                 1: f"Tienes {a}. ¿Cuántos más necesitas para llegar a {r}?",
@@ -650,40 +676,39 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
                 3: f"Cuenta desde {a}: {_contar(a, SUMA, r - a + 1) or r}… ¿cuántos números contaste?",
             }[nivel]
         return {
-            1: f"Tenías {a} y te quedaron {r}. ¿Cuántos se fueron?",
+            1: f"Tenías {a} y te {'quedó' if r == 1 else 'quedaron'} {r}. ¿Cuántos se fueron?",
             2: f"Cuenta hacia atrás desde {a} hasta {r}.",
             3: f"De {r} a {a} hay que contar: {_contar(r, SUMA, a - r + 1) or a}… ¿cuántos son?",
         }[nivel]
 
     if forma == PASOS:
         a, b = nums
-        paso = p.datos["paso"]
         if ops[0] == SUMA:
             if max(a, b) >= 10:
                 dos, uno = (a, b) if a >= 10 else (b, a)
                 return {
                     1: f"Separa el {dos} en 10 y {dos - 10}.",
                     2: f"Suma los números pequeños: {dos - 10} + {uno}.",
-                    3: f"{dos - 10} y {uno} forman {paso}. Ahora junta el 10 y el {paso}.",
+                    3: "Lo que te dio va en el primer espacio. Después júntalo con el 10.",
                 }[nivel]
             grande, otro = (a, b) if a >= b else (b, a)
             falta = 10 - grande
             return {
                 1: f"Completa el {grande} hasta 10. ¿Cuánto le falta?",
                 2: f"Al {grande} le falta {falta}. Separa el {otro} en {falta} y otro número.",
-                3: f"{otro} se separa en {falta} y {otro - falta}. ¿Cuánto es 10 y {otro - falta}?",
+                3: f"{grande} y {falta} ya forman 10. Al {otro} quítale {falta}: lo que queda se junta con el 10.",
             }[nivel]
         unidades = a - 10
         if unidades >= b:
             return {
                 1: f"Separa el {a} en 10 y {unidades}.",
-                2: f"Quita {b} a las {unidades} unidades.",
-                3: f"De {unidades} quitas {b} y quedan {paso}. Junta el 10 y el {paso}.",
+                2: f"Quita {b} {'a la unidad' if unidades == 1 else f'a las {unidades} unidades'}.",
+                3: "Lo que queda va en el primer espacio. Después júntalo con el 10.",
             }[nivel]
         return {
             1: f"Separa el {a} en {unidades} y 10.",
             2: f"Quita {b} al 10. ¿Cuánto queda?",
-            3: f"De 10 quitas {b} y quedan {paso}. Ahora junta {paso} y {unidades}.",
+            3: f"Lo que queda del 10 va en el primer espacio. Después júntalo con {unidades}.",
         }[nivel]
 
     if len(ops) > 1:
@@ -700,29 +725,41 @@ def pista_naturales(p: ProblemaExpresion, nivel: int) -> str:
     a, b = nums
     if ops[0] == SUMA:
         if max(a, b) >= 100 or (max(a, b) >= 10 and lleva(a, b)):
-            return pista_por_columnas(a, b, nivel)
+            return pista_por_columnas(a, b, nivel, en_columnas)
         if a >= 10 or b >= 10:
             return {
                 1: "Suma las unidades con las unidades y las decenas con las decenas.",
                 2: f"Unidades: {a % 10} + {b % 10}. Decenas: {a // 10} + {b // 10}.",
                 3: f"Las unidades dan {a % 10 + b % 10} y las decenas {a // 10 + b // 10}. ¿Qué número forman?",
             }[nivel]
+        if b == 0:
+            return ("El 0 quiere decir que no hay nada.", "Si no agregas nada, ¿cambia la cantidad?",
+                    f"Tienes {a} y agregas 0. ¿Cuántos tienes?")[nivel - 1]
         if nivel == 1:
-            return f"Sumar es juntar: junta los {a} y los {b}, y cuenta cuántos hay en total."
+            return f"Sumar es juntar: junta {a} y {b}, y cuenta cuántos hay en total."
         if nivel == 2:
             return f"Empieza en {a} y cuenta {b} más con los dedos."
         intermedios = _contar(a, SUMA, b)
         return (f"Cuenta desde {a}: {intermedios}… ¿qué número sigue?" if intermedios
                 else f"¿Qué número viene después del {a}?")
     if a >= 100 or (a >= 20 and pide_prestado(a, b)):
-        return pista_resta_por_columnas(a, b, nivel)
+        return pista_resta_por_columnas(a, b, nivel, en_columnas)
     if a >= 10 and b >= 10:
+        if pide_prestado(a, b):
+            tercera = f"Empieza en {a} y retrocede {b}."
+        elif a // 10 == b // 10:
+            tercera = "Las decenas son iguales: no queda ninguna. Cuenta solo las unidades que quedan."
+        else:
+            tercera = (f"{'Queda' if a % 10 - b % 10 == 1 else 'Quedan'} {cuenta(a % 10 - b % 10, 'unidad', 'unidades')} "
+                       f"y {cuenta(a // 10 - b // 10, 'decena', 'decenas')}. ¿Qué número forman?")
         return {
             1: "Resta las unidades con las unidades y las decenas con las decenas.",
             2: f"Unidades: {a % 10} − {b % 10}. Decenas: {a // 10} − {b // 10}.",
-            3: f"Quedan {a % 10 - b % 10} unidades y {a // 10 - b // 10} decenas. ¿Qué número forman?"
-               if not pide_prestado(a, b) else f"Empieza en {a} y retrocede {b}.",
+            3: tercera,
         }[nivel]
+    if b == 0:
+        return ("El 0 quiere decir que no hay nada.", "Si no quitas nada, ¿cambia la cantidad?",
+                f"Tienes {a} y quitas 0. ¿Cuántos quedan?")[nivel - 1]
     if nivel == 1:
         return f"Restar es quitar: tienes {a} y quitas {b}. ¿Cuántos quedan?"
     if nivel == 2:

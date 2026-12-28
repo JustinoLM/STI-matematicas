@@ -30,7 +30,7 @@ SIN_FORMAS = {CALCULO: 1.0}
 
 class TablasDel6Al10(GeneradorTablas):
     leccion_id = "g2-u07-l01"
-    version = 1
+    version = 2
     TABLAS = {6: 0.17, 7: 0.19, 8: 0.19, 9: 0.15, 10: 0.1, 1: 0.1, 0: 0.1}
     ESTRATOS = TABLAS
     FORMAS = {CALCULO: 0.55, FALTANTE: 0.18, ARREGLO: 0.15, SEMIRRECTA: 0.12}

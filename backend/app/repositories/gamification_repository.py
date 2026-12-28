@@ -101,11 +101,15 @@ class GamificationRepository:
         estudiante_id: int,
         cantidad: int,
         concepto: str,
-        desbloqueable_id: Optional[int] = None
+        desbloqueable_id: Optional[int] = None,
+        confirmar: bool = True,
     ) -> int:
         """
         Gasta puntos del estudiante y registra la transacción.
-        
+
+        Con `confirmar=False` no hace commit: el cobro se guarda junto con lo que se cobra, y los bloqueos de
+        quien llama siguen puestos hasta entonces.
+
         Raises:
             ValueError si no tiene suficientes puntos.
         
@@ -137,6 +141,9 @@ class GamificationRepository:
         )
         
         self.db.add(transaccion)
+        if not confirmar:
+            await self.db.flush()
+            return nuevo_saldo
         await self.db.commit()
         await self.db.refresh(estudiante)
         

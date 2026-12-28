@@ -165,6 +165,21 @@ export function textoParaLeer(p: Problema, temaId?: string | null): string {
   return leerMedidas(`${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${expresion}`);
 }
 
+/** Lo que dice la voz al leer una pista: "7 × _ = 42" → "7 por ¿cuánto? es igual a 42" */
+export function leerPista(texto: string): string {
+  const leido = texto
+    .replace(/[«»]/g, '')
+    .replace(/\b(del|el|un) =/g, '$1 signo igual')
+    .replace(/\bsigno =/g, 'signo igual').replace(/ =(?=[.,])/g, ' el signo igual')
+    .replace(/ [+] …/g, ', y así')                         // "5 + 5 + 5 + …"
+    .replace(/…(?= [a-záéíóúñ¿])/g, ',')                   // "7, 8, 9… ¿cuántos son?": una pausa
+    .replace(/…/g, ', y así.')                             // "Cuenta de 5 en 5: 5, 10, 15…"
+    .replace(/ ?\(/g, ', ').replace(/\)/g, '')
+    .replace(/_/g, '¿cuánto?')
+    .replace(/ ([+−×÷=<>]) /g, (_t, s: string) => ` ${SIMBOLOS_LEIDOS[s]} `);
+  return leerMedidas(leido);
+}
+
 /** Elige una voz en español; null si el navegador no tiene ninguna */
 export function elegirVozEspanol(voces: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const es = voces.filter(v => v.lang?.toLowerCase().startsWith('es'));

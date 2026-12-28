@@ -166,11 +166,12 @@ def test_signo_oculto_de_la_multiplicacion_sin_ambiguedad(leccion_id):
     ocultos = [p for p in muestra(leccion_id) if not p.modos.mostrar_signo]
     assert ocultos
     for p in ocultos:
-        a, b = p.datos["en_cada"], p.datos["grupos"]
+        a, b, r = (int(s.valor) for s in p.segmentos if isinstance(s, Numero))
         resultados = {"suma": a + b, "resta": a - b, "por": a * b}
         opciones = [o.id for o in p.huecos["operador"].opciones]
         assert sorted(opciones) == sorted(resultados) and list(p.huecos) == ["operador"]
-        assert [o for o in opciones if resultados[o] == a * b] == ["por"]
+        # Desde la fase 8d también salen sumas (6 _ 7 = 13)
+        assert [o for o in opciones if resultados[o] == r] == ["suma" if p.datos["forma"] == "signo_suma" else "por"]
 
 
 @pytest.mark.parametrize("leccion_id", OPERACIONES)

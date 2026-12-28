@@ -278,7 +278,8 @@ async def test_acierto_es_al_primer_intento_y_sin_pista_3():
 
         # Pista de nivel 3 y bien al primer intento: no es acierto
         ps = await serv.siguiente(est.id, s.id)
-        pista = await serv.pista(est.id, s.id, ps.id, 3)
+        for nivel in (1, 2, 3):
+            pista = await serv.pista(est.id, s.id, ps.id, nivel)
         assert pista["texto"] and pista["puntos_gastados"] == 0
         await serv.responder(est.id, s.id, ps.id, respuesta_bien(ps), 1000)
         assert (ps.correcto, ps.acierto, ps.pista_max_nivel) == (True, False, 3)
@@ -287,6 +288,7 @@ async def test_acierto_es_al_primer_intento_y_sin_pista_3():
 
         # Pista de nivel 2: sí es acierto
         ps = await serv.siguiente(est.id, s.id)
+        await serv.pista(est.id, s.id, ps.id, 1)
         await serv.pista(est.id, s.id, ps.id, 2)
         await serv.responder(est.id, s.id, ps.id, respuesta_bien(ps), 1000)
         assert ps.acierto is True
@@ -539,6 +541,7 @@ async def test_pista_deshabilitada_por_el_profesor():
         assert await serv.pistas_habilitadas(s, L01) == {"1": True, "2": True, "3": False}
         with pytest.raises(Prohibido):
             await serv.pista(est.id, s.id, ps.id, 3)
+        await serv.pista(est.id, s.id, ps.id, 1)
         assert (await serv.pista(est.id, s.id, ps.id, 2))["nivel"] == 2
 
 

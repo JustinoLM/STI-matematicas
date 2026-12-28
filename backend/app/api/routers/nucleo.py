@@ -7,7 +7,7 @@ Estudiante (con salón activo):
 - POST /sesiones/{sesion_id}/descartar                   Abandonar la sesión activa
 - GET  /sesiones/{sesion_id}/siguiente                   Problema del turno (vista pública)
 - POST /sesiones/{sesion_id}/problemas/{id}/respuesta    Enviar respuestas, tiempo, voz y eventos
-- POST /sesiones/{sesion_id}/problemas/{id}/pista        Pedir una pista (nivel 1 a 3)
+- POST /sesiones/{sesion_id}/problemas/{id}/pista        Pedir una pista (nivel 1 a 3, en orden)
 - GET  /dominio                                          Mi dominio por lección y experiencia
 - GET  /progreso                                         Nivel de jugador, avance por camino y mapa (fase 7b)
 - GET  /medallas                                         Medallas del núcleo del grado (fase 7b)
@@ -130,6 +130,8 @@ async def siguiente(sesion_id: int, db: DBSession, estudiante: CurrentStudentCon
         problema=problema_a_dict(problema_desde_dict(ps.problema), incluir_respuestas=False),
         intentos_restantes=p.intentos_por_problema - ps.intentos,
         pistas_habilitadas=await servicio.pistas_habilitadas(sesion, ps.leccion_id),
+        pistas_vistas=await servicio.pistas_del_turno(ps),
+        costo_pista_3=p.costo_pista_nivel_3,
     )
 
 

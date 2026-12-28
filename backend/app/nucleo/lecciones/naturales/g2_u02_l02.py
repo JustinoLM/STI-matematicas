@@ -130,7 +130,7 @@ class CaracteristicasDeLaSuma(GeneradorNaturales):
             z = nums[2] if i == 0 else nums[0]
             return {1: "Suma primero lo que está entre paréntesis.",
                     2: f"Primero {x} + {y}: forman una decena completa.",
-                    3: f"{x} + {y} = {x + y}. Ahora junta {x + y} y {z}."}[nivel]
+                    3: f"Escribe la decena que formaron {x} y {y}. Después súmale {z}."}[nivel]
         a, b, c = nums
         x, y, z = next(t for t in ((a, b, c), (a, c, b), (b, c, a)) if (t[0] + t[1]) % 10 == 0)
         return {1: "Puedes sumar en el orden que quieras. Busca dos números que formen una decena completa.",

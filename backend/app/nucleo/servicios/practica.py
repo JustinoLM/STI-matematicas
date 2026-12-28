@@ -7,7 +7,7 @@ Flujo:
 2. siguiente: genera el problema del turno (o devuelve el que está pendiente).
 3. responder: corrige, registra el intento y sus eventos. Al terminar el problema (acierto o
    intentos agotados) actualiza el dominio o la extensión, la experiencia, el saldo y la asignación.
-4. pista: registra el nivel usado (el nivel 3 hace que el problema no cuente como acierto).
+4. pista: los niveles van en orden; registra el usado (el 3 hace que el problema no cuente como acierto).
 
 Diagnóstico inicial (fase 7a): si le toca, iniciar_sesion arma una sesión de tipo "diagnostico"
 (servicios/diagnostico.py). Sus problemas son de un intento, sin pistas, sin experiencia y sin
@@ -55,6 +55,7 @@ from app.models.nucleo import (
 from app.nucleo import dominio as reglas_dominio
 from app.nucleo.dominio import EV_DOMINADA, EstadoDominio, Resultado
 from app.nucleo.equilibrio import SIN_RECIENTES, Recientes
+from app.nucleo.generador import NIVELES_PISTA
 from app.nucleo.modos import ConfigModosLeccion, Modo, resolver_modos
 from app.nucleo.motivacion import bono_dominio
 from app.nucleo.parametros import ParametrosNucleo, cargar_parametros
@@ -79,6 +80,7 @@ from app.repositories.gamification_repository import GamificationRepository
 from app.services.school_service import Conflicto, NoEncontrado, SchoolService
 
 _INTENTOS_GENERAR_DISTINTO = 20
+EVENTO_PISTA = "pista"
 
 
 @dataclass
@@ -634,29 +636,63 @@ class ServicioPractica:
 
     # ── Pistas ──────────────────────────────────────────────────────────────
 
+    async def pistas_vistas(self, problema_sesion_id: int) -> set[int]:
+        """Niveles que ya pidió. Solo los eventos que registró `pista` (sin intento): los que manda la pantalla
+        con la respuesta son texto libre."""
+        valores = (await self.db.execute(
+            select(NucleoEvento.valor).where(and_(
+                NucleoEvento.problema_sesion_id == problema_sesion_id,
+                NucleoEvento.tipo == EVENTO_PISTA,
+                NucleoEvento.intento_id.is_(None),
+            ))
+        )).scalars()
+        return {int(v["nivel"]) for v in valores}
+
+    async def pistas_del_turno(self, ps: NucleoProblemaSesion) -> list[dict]:
+        """Las pistas que ya vio en este problema, con su texto, para retomarlo como quedó."""
+        if ps.pista_max_nivel == 0:
+            return []
+        generador, problema = obtener_generador(ps.leccion_id), problema_desde_dict(ps.problema)
+        return [{"nivel": n, "texto": generador.texto_pista(problema, n)}
+                for n in sorted(await self.pistas_vistas(ps.id))]
+
     async def pista(self, estudiante_id: int, sesion_id: int, problema_sesion_id: int, nivel: int) -> dict:
+        """Los niveles van en orden: no se puede pedir uno si falta ver otro anterior habilitado. Volver a pedir
+        uno ya visto solo devuelve su texto: no cobra ni registra otro evento, aunque el profesor lo haya
+        apagado después."""
         p = await self.parametros()
         sesion, ps = await self._problema_del_turno(estudiante_id, sesion_id, problema_sesion_id)
-        if nivel not in (1, 2, 3):
+        if nivel not in NIVELES_PISTA:
             raise RespuestaInvalida("El nivel de pista es 1, 2 o 3.")
         if sesion.tipo == SESION_DIAGNOSTICO:
             raise Prohibido("En el diagnóstico no hay pistas.")
-        if not (await self.pistas_habilitadas(sesion, ps.leccion_id)).get(str(nivel), True):
+        # Dos toques seguidos: el segundo espera y encuentra la pista ya vista
+        await self.db.refresh(ps, with_for_update=True)
+        if ps.estado != PROBLEMA_PENDIENTE:
+            raise Conflicto("Este problema ya no está en curso.")
+        texto = obtener_generador(ps.leccion_id).texto_pista(problema_desde_dict(ps.problema), nivel)
+        vistas = await self.pistas_vistas(ps.id)
+        if nivel in vistas:
+            return {"nivel": nivel, "texto": texto, "puntos_gastados": 0}
+        habilitadas = await self.pistas_habilitadas(sesion, ps.leccion_id)
+        if not habilitadas.get(str(nivel), True):
             raise Prohibido(f"Tu profesor deshabilitó la pista de nivel {nivel}.")
+        faltan = [n for n in range(1, nivel) if habilitadas.get(str(n), True) and n not in vistas]
+        if faltan:
+            raise Conflicto(f"Primero mira la pista {faltan[0]}.")
         gasto = 0
-        if nivel == 3 and p.costo_pista_nivel_3 > 0 and ps.pista_max_nivel < 3:
-            from app.repositories.gamification_repository import GamificationRepository
+        if nivel == 3 and p.costo_pista_nivel_3 > 0:
             try:
                 await GamificationRepository(self.db).gastar_puntos(
                     estudiante_id=estudiante_id, cantidad=p.costo_pista_nivel_3,
                     concepto=f"Pista nivel 3 (núcleo) - problema {ps.id}",
+                    confirmar=False,        # un commit aquí soltaría el bloqueo antes de registrar la pista
                 )
             except ValueError:
                 raise SaldoInsuficiente(f"Necesitas {p.costo_pista_nivel_3} puntos para esta pista.") from None
             gasto = p.costo_pista_nivel_3
-        texto = obtener_generador(ps.leccion_id).texto_pista(problema_desde_dict(ps.problema), nivel)
         ps.pista_max_nivel = max(ps.pista_max_nivel, nivel)
-        self.db.add(NucleoEvento(problema_sesion_id=ps.id, tipo="pista", valor={"nivel": nivel},
+        self.db.add(NucleoEvento(problema_sesion_id=ps.id, tipo=EVENTO_PISTA, valor={"nivel": nivel},
                                  fecha=self.reloj()))
         await self.db.flush()
         return {"nivel": nivel, "texto": texto, "puntos_gastados": gasto}

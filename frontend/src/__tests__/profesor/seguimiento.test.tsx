@@ -3,7 +3,7 @@
  * trimestre, más los textos de las alertas.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render as renderBase, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderBase, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TablaAvance } from '@/components/teacher/seguimiento/TablaAvance';
@@ -197,7 +197,8 @@ describe('FichaEstudiante', () => {
       leccion_id: 'g1-u03-l02', titulo: 'Restemos de forma horizontal', grado: 1, unidad_numero: 3, leccion_numero: 2,
       caminos: ['naturales.resta'], estado: 'en_progreso', habilitada: true, prioritaria: false, asignada: false,
       aciertos_recientes: 3, problemas_recientes: 10, problemas_periodo: 0, aciertos_periodo: 0,
-      extension_problemas: 0, extension_aciertos: 0, ultima_practica: '2026-11-12T15:00:00',
+      extension_problemas: 0, extension_aciertos: 0, problemas_terminados: 24, problemas_con_pista: 7, problemas_con_pista_3: 2,
+      ultima_practica: '2026-11-12T15:00:00',
     }],
     por_camino: [{ camino: 'naturales.resta', nombre: 'Resta con naturales', total: 2, dominadas: 1, en_progreso: 1 }],
     errores: [
@@ -225,6 +226,22 @@ describe('FichaEstudiante', () => {
     expect(screen.getByText(/Siempre con opciones/)).toBeInTheDocument();
     expect(screen.getByText(/10 de 10 problemas · 4 aciertos · 9 min/)).toBeInTheDocument();
     expect(screen.getByTestId('anios-anteriores')).toHaveTextContent('2025 · Salón K-B (1.º) · 3 lecciones dominadas · 140 problemas (75 % de acierto)');
+  });
+
+  it('muestra cuántos problemas usaron pista y cuántos llegaron a la 3', () => {
+    const con = (extra: Partial<Ficha['lecciones'][number]>) => ({ ...ficha, lecciones: [{ ...ficha.lecciones[0], ...extra }] });
+    render(<FichaEstudiante ficha={ficha} />);
+    expect(screen.getByText('Con pista (este año)')).toBeInTheDocument();
+    expect(screen.getByTestId('uso-pistas')).toHaveTextContent('7 de 24');
+    expect(screen.getByTestId('uso-pistas')).toHaveTextContent('2 con la pista 3');
+    cleanup();
+    render(<FichaEstudiante ficha={con({ problemas_con_pista: 0, problemas_con_pista_3: 0 })} />);
+    expect(screen.getByTestId('uso-pistas').textContent).toBe('0 de 24');
+    cleanup();
+    render(<FichaEstudiante ficha={{ ...con({ problemas_terminados: 0, problemas_con_pista: 0, problemas_con_pista_3: 0 }),
+      trimestre: 1, periodo: { numero: 1, inicio: '2026-03-02', fin: '2026-05-29' } }} />);
+    expect(screen.getByText('Con pista (trimestre)')).toBeInTheDocument();
+    expect(screen.getByTestId('uso-pistas').textContent).toBe('—');
   });
 
   it('con un trimestre usa los números del periodo', () => {

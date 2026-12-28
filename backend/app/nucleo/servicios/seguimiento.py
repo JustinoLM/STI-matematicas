@@ -4,7 +4,7 @@ fijo de consultas (no una por estudiante y lección) y delega el cálculo en app
 
 - seguimiento(): tabla por lección y por estudiante, hoy o en un trimestre.
 - alertas(): alertas de dificultad y excelencia del salón; ocultar() las esconde unos días.
-- ficha(): dominio por lección y camino, errores frecuentes, asignaciones, ajustes, sesiones
+- ficha(): dominio por lección y camino, uso de pistas, errores frecuentes, asignaciones, ajustes, sesiones
   recientes, diagnóstico inicial y años anteriores del estudiante.
 - diagnostico(): el profesor pide repetirlo, lo cierra con lo obtenido o lo cancela (fase 7a).
 
@@ -264,10 +264,12 @@ class ServicioSeguimiento:
             select(NucleoDominio).where(NucleoDominio.estudiante_id == estudiante_id))).scalars()}
         resultados, extension, _ = await self._resultados([estudiante_id], ahora)
 
+        pistas = await self._uso_de_pistas(estudiante_id, anio_lectivo_id, periodo, p)
+
         def en_periodo(rs):
             return [r for r in rs if periodo is None or periodo.contiene(r.fecha, p)]
 
-        ids = set(habs) | activas | set(dominios) | {lec for _, lec in extension}
+        ids = set(habs) | activas | set(dominios) | {lec for _, lec in extension} | set(pistas)
         ids = sorted((i for i in ids if i in lecciones), key=lambda i: lecciones[i].orden)
         estados = {i: calc.estado_visible(dominios.get(i), ahora, p) for i in ids}
         filas = []
@@ -276,6 +278,7 @@ class ServicioSeguimiento:
             rec = reglas.recientes(todos, p)
             ext = extension.get((estudiante_id, i), [])
             del_periodo = en_periodo(todos)
+            terminados, con_pista, con_pista_3 = pistas.get(i, (0, 0, 0))
             filas.append({
                 "leccion_id": i, "titulo": lecciones[i].titulo, "grado": lecciones[i].grado,
                 "unidad_numero": lecciones[i].unidad_numero, "leccion_numero": lecciones[i].leccion_numero,
@@ -285,6 +288,8 @@ class ServicioSeguimiento:
                 "aciertos_recientes": sum(r.acierto for r in rec), "problemas_recientes": len(rec),
                 "problemas_periodo": len(del_periodo), "aciertos_periodo": sum(r.acierto for r in del_periodo),
                 "extension_problemas": len(ext), "extension_aciertos": sum(r.acierto for r in ext),
+                "problemas_terminados": terminados, "problemas_con_pista": con_pista,
+                "problemas_con_pista_3": con_pista_3,
                 "ultima_practica": dominios[i].ultima_practica if i in dominios else None,
             })
 
@@ -358,6 +363,25 @@ class ServicioSeguimiento:
         else:
             raise Conflicto("Acción desconocida.")
         return await servicio.para_la_ficha(estudiante_id, anio_lectivo_id)
+
+    async def _uso_de_pistas(self, estudiante_id: int, anio_lectivo_id: int, periodo: Optional[calc.Periodo],
+                             p: ParametrosNucleo) -> dict[str, tuple[int, int, int]]:
+        """Por lección: problemas terminados, con alguna pista y con la pista 3. Son los del periodo o, sin él,
+        los del año lectivo; incluye extensión y refuerzo, no el diagnóstico (allí no hay pistas)."""
+        uso: dict[str, tuple[int, int, int]] = {}
+        for lec, nivel, fecha in (await self.db.execute(
+            select(NucleoProblemaSesion.leccion_id, NucleoProblemaSesion.pista_max_nivel, NucleoProblemaSesion.fecha_fin)
+            .join(NucleoSesion, NucleoSesion.id == NucleoProblemaSesion.sesion_id)
+            .where(and_(NucleoProblemaSesion.estudiante_id == estudiante_id,
+                        NucleoSesion.anio_lectivo_id == anio_lectivo_id,
+                        NucleoProblemaSesion.estado == PROBLEMA_TERMINADO,
+                        NucleoProblemaSesion.zona != ZONA_DIAGNOSTICO))
+        )).tuples():
+            if periodo is not None and not periodo.contiene(fecha, p):
+                continue
+            n, con, con_3 = uso.get(lec, (0, 0, 0))
+            uso[lec] = (n + 1, con + (nivel >= 1), con_3 + (nivel >= 3))
+        return uso
 
     async def _anios_anteriores(self, estudiante_id: int, anio_actual_id: int) -> list[dict]:
         """Resumen de solo lectura de los otros años lectivos del estudiante (2 consultas)."""

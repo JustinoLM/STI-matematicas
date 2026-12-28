@@ -43,6 +43,7 @@ from app.nucleo.lecciones.naturales.formas_multiplicacion import (
     PLANTEO,
     SEMIRRECTA,
     SIGNO,
+    SIGNO_SUMA,
     SUMA_REPETIDA,
     UN_GRUPO_MAS,
 )
@@ -93,6 +94,10 @@ SUMO = _regla("sumo_en_vez_de_multiplicar", "Sumó los factores en vez de multip
 RESTO = _regla("resto_en_vez_de_multiplicar", "Restó en vez de multiplicar",
                ((SIGNO,), HUECO_OPERADOR, lambda c: ["resta"]),
                ((FALTANTE,), HUECO_FALTANTE, lambda c: [c.total - c.a]))
+MULTIPLICO = _regla("multiplico_en_vez_de_sumar", "Eligió multiplicar cuando había que sumar",
+                    ((SIGNO_SUMA,), HUECO_OPERADOR, lambda c: ["por"]))
+RESTO_SUMA = _regla("resto_en_vez_de_sumar", "Eligió restar cuando había que sumar",
+                    ((SIGNO_SUMA,), HUECO_OPERADOR, lambda c: ["resta"]))
 INVIRTIO = _regla("invirtio_grupos_y_elementos", "Cambió de lugar cuántos hay en cada grupo y cuántos grupos son",
                   ((DESCRIBIR, PLANTEO), HUECO_EN_CADA, lambda c: [c.b]),
                   ((DESCRIBIR, PLANTEO), HUECO_GRUPOS, lambda c: [c.a]))
@@ -151,7 +156,8 @@ PARIDAD = _regla("confundio_par_e_impar", "Confundió los números pares con los
 REGLAS_MULTIPLICACION = (
     POR_CERO, POR_UNO, SUMO, INVIRTIO, PUSO_TOTAL, AGREGO_UNO, NO_AGREGO, AL_REVES, OLVIDO_PARTE, DE_CORRIDO,
     RECTANGULO, COPIO, GRUPOS, ELEMENTOS, VECINA, RESTO, CONTEO, PRIMERA_CIFRA, PARIDAD,
+    MULTIPLICO, RESTO_SUMA,
 )
 # Copiar un número y contar mal sobre el dibujo pasan en cualquier lección: no cuentan como propios
 PREFERIDAS_MULTIPLICACION = frozenset(
-    r.codigo for r in REGLAS_MULTIPLICACION if r not in (COPIO, PUSO_TOTAL, CONTEO, RESTO))
+    r.codigo for r in REGLAS_MULTIPLICACION if r not in (COPIO, PUSO_TOTAL, CONTEO, RESTO, MULTIPLICO, RESTO_SUMA))

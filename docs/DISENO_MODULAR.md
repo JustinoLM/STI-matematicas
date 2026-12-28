@@ -227,12 +227,25 @@ el plan.
       **El orden invertido no se acepta**, porque el rótulo dice qué va en cada hueco, pero se clasifica
       como `invirtio_grupos_y_elementos` y no como un error de cálculo. Los dos factores son siempre
       distintos en esos problemas.
-    - Las 19 reglas están en `reglas_multiplicacion.py`. Cuando dos dan el mismo número gana la que
+    - Las 21 reglas (dos más desde la fase 8d) están en `reglas_multiplicacion.py`. Cuando dos dan el mismo número gana la que
       explica mejor el error: `5 × 0 → 5` es "por 0 da el número"; `5 × 1 → 6`, "por 1 suma 1"; `3 × 3 → 6`
       y `2 × 4 → 6`, "sumó"; `5 × 2 → 5`, "puso un factor"; `6 × 6 → 30` o `42`, "contó un grupo de más o de
       menos" antes que "tabla vecina".
     - El signo oculto ofrece +, − y ×, y solo sale cuando una única operación da el resultado (`2 × 2` no).
-      En estas lecciones la respuesta es siempre ×.
+      Hasta la fase 8c la respuesta era siempre ×.
+    - **Sumas con el signo oculto (fase 8d).** En U5 L2, U7 L1 y U7 L2, cerca de un tercio de los problemas
+      con el signo oculto son sumas (`6 _ 7 = 13`), para que haya que decidir. No se mezclan restas.
+      - Los números salen de las mismas multiplicaciones de la lección, así que verlos no dice el signo.
+        Tampoco hay dibujo, y el enunciado es de juntar y termina igual que el de multiplicar.
+      - Solo sumas que ya domina según los prerrequisitos: hasta 10 o con un 10. Las que pasan de 10
+        "completando" (`6 _ 7`) salen solo en U7 L2, la única cuyos prerrequisitos traen 1.º U5 L2.
+      - Una suma no es de ninguna tabla: ocupa un puesto "sin tabla" y solo sale si en los 10 problemas
+        todavía caben las tablas que faltan. Por eso la garantía de ver todas las tablas se mantiene. En U7
+        L1, con 7 tablas en 10 puestos, las sumas quedan en cerca de un cuarto en vez de un tercio.
+      - Errores propios: "multiplicó en vez de sumar" y "restó en vez de sumar". La primera pista es la misma
+        para × y +; la segunda descarta la otra operación.
+      - Los tres generadores pasaron a la versión 2. Los problemas ya guardados se corrigen igual. Las
+        primeras lecciones de suma de 1.º no cambiaron.
     - **Reparto de las tablas** (`equilibrio.py`). Una lección con varias tablas no las sortea a ciegas:
       mira los últimos 10 problemas de práctica del estudiante en ella (la ventana del dominio) y solo
       permite las que dejan sitio a las que faltan. Así, en 10 problemas seguidos salen todas y nadie la
@@ -495,9 +508,12 @@ el plan.
    - Se calculan al vuelo; solo se guarda lo que el profesor oculta (`nucleo_alerta_oculta`), por
      14 días. Todos los umbrales son claves `nucleo.alerta_*`.
 3. **Ficha del estudiante.** Pantalla aparte (`/teacher/salones/:id/estudiantes/:eid`) con el
-   dominio por camino y por lección, los errores más frecuentes con nombres para docentes (nunca
+   dominio por camino y por lección, el uso de pistas, los errores más frecuentes con nombres para docentes (nunca
    el código interno), sesiones recientes, asignaciones, ajustes y un resumen de sus años
    lectivos anteriores. La ficha de decimales sigue aparte, con un enlace desde esta.
+   - **Uso de pistas (fase 8d).** Cada lección muestra cuántos problemas terminados usaron alguna pista
+     ("7 de 13") y cuántos llegaron a la pista 3. Cuenta el año lectivo o el trimestre elegido, con extensión
+     y refuerzo, sin el diagnóstico. No genera alertas ni cambia el dominio.
 
 ---
 
@@ -536,6 +552,21 @@ el plan.
   - Recargar la página durante la práctica retoma la sesión sin preguntar (fase 5b: la página
     marca su entrada del historial). El aviso queda para cuando se entra desde el dashboard con
     una sesión abierta.
+- **Pistas en pantalla (fase 8d).** El botón "Pista" va junto a "Comprobar", con otro color y menos peso.
+  - **Orden.** Cada toque muestra el siguiente nivel habilitado y se saltan los que el profesor apagó. Si
+    apagó todos, no hay botón. Al ver la última, dice "No hay más pistas". El backend exige el mismo orden.
+  - **Releer.** La pista queda en una franja de la página, sin tapar nada. Se lee una a la vez y los números
+    1, 2 y 3 vuelven a las anteriores: con las tres a la vez, los problemas altos no cabían en la tablet
+    acostada. Volver a pedir una vista no cobra ni cuenta otra vez, aunque el profesor la apague después.
+  - **Pista 3.** Antes de mostrarla avisa que ese problema no cuenta para dominar la lección, y su costo si
+    lo tiene (`nucleo.costo_pista_nivel_3`, hoy 0). El niño puede decir que no. Si no le alcanza el saldo, lo
+    dice y puede seguir. El cobro y el registro de la pista se guardan juntos: dos toques cobran una vez.
+  - **Retomar.** `siguiente` devuelve `pistas_vistas` y `costo_pista_3`. Los textos se recalculan del
+    problema guardado, así que no hizo falta migración.
+  - **Voz.** Cada pista tiene su botón de escuchar. Suena un solo audio a la vez y nada empieza solo.
+  - No hay pistas en el diagnóstico ni con el problema terminado. Sí después de un intento incorrecto.
+  - **Textos.** Una prueba recorre las 39 lecciones: tres textos distintos, sin la respuesta y sin nombrar
+    un dibujo que no está en pantalla.
 - **Entrada mientras conviven los dos sistemas.** `GET /api/nucleo/estado` dice si el estudiante
   practica en el núcleo (su salón tiene lecciones habilitadas). En ese caso "Practicar" lleva a
   `/student/nucleo` y se ocultan los avisos de diagnóstico y post-test de decimales; si no, sigue
@@ -720,6 +751,7 @@ núcleo; en decimales todo sigue igual.
 | 8a. Números hasta 999 y suma llevando ✅ | 7 generadores de 2.º (U1 L1, L2, L4, L5 y U2 L1 a L3), reglas de valor posicional y de llevar, forma en columnas (también en 1.º U7 L1 y L2), bloques de base diez, plantillas hasta 999 y saldo de puntos |
 | 8b. Resta, cinta, longitudes y secuencias ✅ | 7 generadores nuevos de 2.º (U1 L3, U4 L1 a L4, U6 L2 y U9 L2) y saltos de 3 cifras en U1 L5; reglas de pedir prestado, préstamos en las columnas, gráfica de cinta, banco de cantidades y primer camino de secuencias |
 | 8c. Multiplicación ✅ | 4 generadores (U5 L1 y L2, U7 L1 y L2), con lo que 2.º queda completo; reglas y pistas de multiplicación, reparto equilibrado de las tablas, grupos, arreglos y tira, par o impar, y simulación del diagnóstico |
+| 8d. Pistas y signo oculto ✅ | Pistas en la pantalla del estudiante, en orden, con voz, aviso antes de la tercera y al retomar; revisión de los textos de las 39 lecciones; sumas mezcladas en el signo oculto de la multiplicación |
 | 9. Lo que sigue | Plan para 3.º a 6.º y para pasar los decimales al núcleo (solo plan) |
 
 ### Pruebas
@@ -729,8 +761,8 @@ núcleo; en decimales todo sigue igual.
   que los números están dentro del rango de la lección.
 - **Por regla de negocio:** pruebas unitarias del dominio, el reparto, la extensión, el refuerzo y
   el cierre automático de la asignación individual.
-- **Estado tras la fase 8c:** 998 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
-  las pruebas, de la integración continua y de las dependencias), y 287 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
+- **Estado tras la fase 8d:** 1069 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
+  las pruebas, de la integración continua y de las dependencias), y 314 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
   problemas aleatorios en cerca de 1,4 s. La cantidad y el teclado ya se prueban
   completos con las longitudes (2.º U6 L2); la fracción solo tiene pruebas de Vitest hasta que un
   generador la produzca. El
@@ -799,13 +831,12 @@ núcleo; en decimales todo sigue igual.
     completas) y se incluye.
 19. **Configuración por tabla.** ¿Debería el profesor poder elegir qué tablas se practican en 2.º U5 L2 y U7
     L1? El sistema las reparte solo; no se construyó nada.
-20. **Signo oculto en multiplicación.** La respuesta es siempre ×, igual que en las primeras lecciones de
-    suma es siempre +. ¿Conviene mezclar problemas de suma para que haya que decidir?
+20. ~~**Signo oculto en multiplicación.**~~ Resuelta en la fase 8d: cerca de un tercio son sumas.
 21. **Tope del diagnóstico.** Si un profesor habilita todo 2.º de una vez, quedan entre 3 y 7 lecciones sin
     decidir. ¿Se sube a 20 problemas y 15 minutos? Falta medir cuánto tardan los niños.
-22. **Pistas en pantalla.** Los generadores las producen en 3 niveles, el servicio de práctica las entrega y
-    el profesor las activa o desactiva por lección, pero la pantalla del estudiante no tiene cómo pedirlas.
-    Falta desde la fase 4 y conviene resolverlo antes de la fase 9.
+22. ~~**Pistas en pantalla.**~~ Resuelta en la fase 8d (sección 3, "Avance").
+23. ~~**Uso de las pistas para el profesor.**~~ Resuelta en la fase 8d (sección 2, "Seguimiento", ficha del
+    estudiante).
 
 ---
 

@@ -1,5 +1,5 @@
 /**
- * Ficha del estudiante en el núcleo (fase 6b): dominio por camino y por lección, errores más
+ * Ficha del estudiante en el núcleo (fase 6b): dominio por camino y por lección, uso de pistas, errores más
  * frecuentes con nombres para docentes, asignaciones, ajustes, sesiones recientes, diagnóstico
  * inicial (fase 7a) y un resumen de sus años lectivos anteriores (solo lectura).
  */
@@ -66,6 +66,7 @@ export function FichaEstudiante({ ficha }: { ficha: Ficha }) {
                 <th className="px-2 py-2">Estado</th>
                 <th className="px-2 py-2 text-right">{conPeriodo ? 'En el trimestre' : 'Últimos problemas'}</th>
                 <th className="px-2 py-2 text-right">Extensión</th>
+                <th className="px-2 py-2 text-right">Con pista {conPeriodo ? '(trimestre)' : '(este año)'}</th>
                 <th className="px-4 py-2 text-right">Última práctica</th>
               </tr>
             </thead>
@@ -87,12 +88,21 @@ export function FichaEstudiante({ ficha }: { ficha: Ficha }) {
                     <td className="px-2 py-2 text-right tabular-nums">
                       {l.extension_problemas ? `${l.extension_aciertos} de ${l.extension_problemas}` : '—'}
                     </td>
+                    <td className="px-2 py-2 text-right tabular-nums" data-testid="uso-pistas">
+                      {l.problemas_terminados ? `${l.problemas_con_pista} de ${l.problemas_terminados}` : '—'}
+                      {l.problemas_con_pista_3 > 0 && (
+                        <span className="block whitespace-nowrap text-xs text-muted-foreground">{l.problemas_con_pista_3} con la pista 3</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right">{fechaCorta(l.ultima_practica)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+            “Con pista” cuenta los problemas terminados en los que pidió ayuda. Con la pista 3, el problema no cuenta como acierto.
+          </p>
         </CardContent>
       </Card>
 

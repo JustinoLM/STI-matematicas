@@ -7,7 +7,8 @@ practica (la del 6 es 6 × 1, 6 × 2…) y sirve para repartirlas.
 
 Formas (cada lección elige las suyas):
 - calculo `6 × 7 = _`; semirrecta y arreglo, lo mismo con su dibujo; signo `6 _ 7 = 42`;
-- faltante `6 × _ = 42`; planteo `_ × _ = _` con los huecos rotulados;
+- signo_suma `6 _ 7 = 13` (fase 8d): con el signo oculto, una suma entre las multiplicaciones, para que la
+  respuesta no sea siempre ×; faltante `6 × _ = 42`; planteo `_ × _ = _` con los huecos rotulados;
 - describir (cuántos en cada grupo y cuántos grupos), suma_repetida `3 + 3 + 3 = _` y paso
   `3 + 3 + 3 = 3 × _` (U5 L1);
 - pares `26 es _` y doble "El triple de 4 es _" (U5 L2);
@@ -46,6 +47,7 @@ POR = "×"
 # Formas
 CALCULO = "calculo"
 SIGNO = "signo"
+SIGNO_SUMA = "signo_suma"
 SEMIRRECTA = "semirrecta"
 ARREGLO = "arreglo"
 FALTANTE = "faltante"
@@ -148,6 +150,21 @@ def signo(a: int, b: int, *, tabla: Optional[int] = None) -> PlanteoNum:
     return PlanteoNum(SIGNO, [_n(a), RefHueco(HUECO_OPERADOR), _n(b), Simbolo("="), _n(a * b)],
                       {HUECO_OPERADOR: HuecoOpcion(HUECO_OPERADOR, OPCIONES_SIGNO, OPCION_POR.id)},
                       _datos(a, b, tabla), situacion="grupos_iguales", cantidades=[a, b])
+
+
+def signo_suma_unico(a: int, b: int) -> bool:
+    """¿Solo la suma da el resultado? 2 + 2 y 2 × 2 dan lo mismo, y con un 0 también resta."""
+    return a > 0 and b > 0 and a + b not in (a * b, a - b)
+
+
+def signo_suma(a: int, b: int) -> PlanteoNum:
+    """`6 _ 7 = 13`. No lleva tabla: no cuenta como práctica de ninguna. La situación es "unir", que no dice
+    "más" (el nombre del signo) y termina igual que la de grupos iguales: "En total hay 13"."""
+    if not signo_suma_unico(a, b):
+        raise ValueError(f"{a} y {b}: otra operación da el mismo resultado")
+    return PlanteoNum(SIGNO_SUMA, [_n(a), RefHueco(HUECO_OPERADOR), _n(b), Simbolo("="), _n(a + b)],
+                      {HUECO_OPERADOR: HuecoOpcion(HUECO_OPERADOR, OPCIONES_SIGNO, OPCION_SUMA.id)},
+                      {"numeros": [a, b], "operaciones": [SUMA], "tabla": None}, situacion="unir", cantidades=[a, b])
 
 
 def faltante(a: int, b: int, *, tabla: Optional[int] = None) -> PlanteoNum:

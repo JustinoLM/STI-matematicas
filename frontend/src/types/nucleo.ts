@@ -229,6 +229,16 @@ export interface EstadoNucleo {
   diagnostico_pendiente?: boolean;
 }
 
+/** Pista ya vista en el problema: se puede releer, también después de recargar */
+export interface PistaVista {
+  nivel: number;
+  texto: string;
+}
+
+export interface ResultadoPista extends PistaVista {
+  puntos_gastados: number;
+}
+
 export interface ProblemaTurno {
   sesion_completada: boolean;
   problema_sesion_id?: number | null;
@@ -236,6 +246,9 @@ export interface ProblemaTurno {
   problema?: Problema | null;
   intentos_restantes?: number | null;
   pistas_habilitadas?: Record<string, boolean> | null;
+  pistas_vistas?: PistaVista[];
+  /** Puntos que cuesta la pista 3; 0 si es gratis */
+  costo_pista_3?: number;
   /** Problema del diagnóstico: un intento, sin pistas, sin corrección */
   diagnostico?: boolean;
   /** Diagnóstico: avance entre 0 y 1 (sin conteos) */
@@ -488,6 +501,10 @@ export interface FichaLeccion {
   aciertos_periodo: number;
   extension_problemas: number;
   extension_aciertos: number;
+  /** Uso de pistas en el trimestre o, sin él, en el año lectivo (incluye extensión y refuerzo) */
+  problemas_terminados: number;
+  problemas_con_pista: number;
+  problemas_con_pista_3: number;
   ultima_practica: string | null;
 }
 

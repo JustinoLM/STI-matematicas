@@ -16,6 +16,7 @@ from app.nucleo.lecciones.naturales.formas_multiplicacion import (
     PASO,
     PLANTEO,
     SIGNO,
+    SIGNO_SUMA,
     UN_GRUPO_MAS,
 )
 from app.nucleo.problema import ProblemaExpresion
@@ -63,6 +64,10 @@ def _faltante(a: int, b: int) -> tuple[str, str, str]:
             f"{a} × {b - 1} = {a * (b - 1)}. Para llegar a {total} falta un grupo.")
 
 
+def _comparar_signo(a: int, b: int, resultado: int) -> str:
+    return f"Compara {a} y {b} con {resultado}: ¿el resultado es mayor, menor o igual?"
+
+
 def _textos(p: ProblemaExpresion) -> tuple[str, str, str]:
     d = p.datos
     forma = d["forma"]
@@ -76,6 +81,11 @@ def _textos(p: ProblemaExpresion) -> tuple[str, str, str]:
         return ("El arreglo tiene dos partes de distinto color. Calcula cada una y suma.",
                 f"Una parte tiene {b1} columnas de {a1} y la otra {b2} columnas de {a2}.",
                 f"{a1} × {b1} = {a1 * b1}. Falta sumarle {a2} × {b2}.")
+    if forma == SIGNO_SUMA:
+        a, b = d["numeros"]
+        # Las mismas dos primeras que con ×, cada una descarta el otro signo: la pista tampoco delata cuál es
+        return (_comparar_signo(a, b, a + b), f"Prueba multiplicando: {a} × {b} = {a * b}.",
+                f"Prueba juntando {a} y {b}. ¿Cuántos son?")
     a, b = d["en_cada"], d["grupos"]
     base = _producto(a, b)
     if forma == DESCRIBIR:
@@ -85,11 +95,13 @@ def _textos(p: ProblemaExpresion) -> tuple[str, str, str]:
         return (f"Se suma {a} varias veces. Cada {a} es un grupo.", f"Cuenta cuántas veces está escrito el {a} en la suma.",
                 f"{a} × {b - 1} sería sumar {a} solo {b - 1} {'vez' if b == 2 else 'veces'}. Aquí hay una más.")
     if forma == PLANTEO:
-        return ("Primero va cuántos hay en cada grupo y después cuántos grupos son.", base[1] if a == 0 else
-                "Para el total, " + base[1][0].lower() + base[1][1:], base[2])
+        return ("Primero va cuántos hay en cada grupo y después cuántos grupos son.",
+                "Para el total, suma lo que hay en un grupo una vez por cada grupo.",
+                f"Con un grupo menos, el total sería {a * (b - 1)}. Agrega el grupo que falta." if b > 2 else
+                "Cuenta lo de un grupo y sigue contando con lo del otro.")
     if forma == SIGNO:
-        return (f"Compara {a} y {b} con {a * b}: ¿el resultado es mayor o menor?",
-                f"Prueba sumando: {a} + {b} = {a + b}.", f"Prueba con {grupos_de(b, a)}.")
+        return (_comparar_signo(a, b, a * b),
+                f"Prueba sumando: {a} + {b} = {a + b}.", f"Prueba con {grupos_de(b, a)}. ¿Cuántos son?")
     if forma == FALTANTE:
         return _faltante(a, b)
     if forma == CONMUTATIVA:
@@ -97,9 +109,10 @@ def _textos(p: ProblemaExpresion) -> tuple[str, str, str]:
                 "A los dos lados del = van los mismos dos números.", f"De un lado están el {a} y el {b}. Del otro ya está el {b}.")
     if forma == UN_GRUPO_MAS:
         vecino, mas = b - d["cambio"], d["cambio"] > 0
-        return (f"{b} grupos son {'uno más' if mas else 'uno menos'} que {vecino} grupos.",
-                f"Cada grupo tiene {a}: eso es lo que se {'suma' if mas else 'resta'}.",
-                f"{a} × {vecino} = {a * vecino}. {'Agrega' if mas else 'Quita'} un grupo de {a}.")
+        return (f"{b} grupos son {'uno más' if mas else 'uno menos'} que {vecino}.",
+                f"No se {'suma' if mas else 'resta'} 1: se {'suma' if mas else 'resta'} un grupo entero. "
+                "¿Cuántos hay en un grupo?",
+                f"{a} × {vecino} = {a * vecino}. {'Agrégale' if mas else 'Quítale'} lo que hay en un grupo.")
     if forma == LONGITUD:
         return (f"El pedazo de {a} cm se repite {b} veces: {_suma(a, b)}", base[1], base[2])
     if forma == DOBLE:

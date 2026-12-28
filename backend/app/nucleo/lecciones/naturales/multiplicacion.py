@@ -29,10 +29,12 @@ from app.nucleo.lecciones.naturales.formas_multiplicacion import (
     HUECO_GRUPOS,
     HUECO_PARIDAD,
     OPCION_POR,
+    OPCION_SUMA,
     PARES,
     PARTES,
     SEMIRRECTA,
     SIGNO,
+    SIGNO_SUMA,
     cabe_en_recipientes,
     dibujo_arreglo,
     dibujo_grupos,
@@ -41,6 +43,8 @@ from app.nucleo.lecciones.naturales.formas_multiplicacion import (
     faltante,
     producto,
     signo,
+    signo_suma,
+    signo_suma_unico,
     signo_unico,
 )
 from app.nucleo.lecciones.naturales.numeracion import GeneradorNumeracion, PlanteoNum
@@ -58,6 +62,9 @@ FACTORES = tuple(range(1, 11))
 # El 1 y el 10 salen menos: son los fáciles de cada tabla
 PESOS_FACTOR = {1: 0.05, 2: 0.08, 3: 0.1, 4: 0.1, 5: 0.1, 6: 0.12, 7: 0.13, 8: 0.13, 9: 0.12, 10: 0.07}
 FACTOR_ALTO = 6
+# Con el signo oculto, de cada tres problemas uno es una suma (fase 8d)
+PROPORCION_SUMAS = 1 / 3
+EMPUJE = 4
 
 
 def otro_factor(datos: dict[str, Any]) -> int:
@@ -77,6 +84,8 @@ class GeneradorMultiplicacion(GeneradorNumeracion):
     caminos = (CAMINO,)
     usa_recientes = True
     ESTRATOS: dict[Any, float] = {}
+    # ¿Los prerrequisitos traen "completar a 10" (1.º U5 L2)? Si no, las sumas del signo oculto no llevan
+    SUMAS_LLEVANDO = False
 
     REGLAS = REGLAS_MULTIPLICACION
     reglas_preferidas = PREFERIDAS_MULTIPLICACION
@@ -99,11 +108,17 @@ class GeneradorMultiplicacion(GeneradorNumeracion):
 
     def generar_equilibrado(self, rng: random.Random, modos: ModosProblema, recientes: Recientes) -> Problema:
         pesos = self.ESTRATOS
-        if not modos.mostrar_signo and self.admite_signo_oculto:
-            pesos = {e: x for e, x in pesos.items() if e is not None}
+        oculto = self.admite_signo_oculto and not modos.mostrar_signo
+        if oculto:
+            # La suma ocupa el lugar de "un problema sin tabla": gasta un puesto de la ventana, y
+            # elegir_equilibrado solo la admite si las tablas que faltan todavía caben.
+            tablas = {e: x for e, x in pesos.items() if e is not None}
+            pesos = {**tablas, None: sum(tablas.values()) * self.peso_sumas(recientes)}
         estrato = elegir_equilibrado(rng, pesos, [self.estrato(d) for d in recientes.datos], recientes.ventana)
+        if oculto and estrato is None:
+            return self._armar(self.suma_oculta(rng, recientes), modos, rng)
         pl = self.planteo_de(rng, estrato, recientes)
-        if self.admite_signo_oculto and not modos.mostrar_signo:
+        if oculto:
             # En "el triple de 4" la tabla no es el primer factor: no sirve para `4 _ 3 = 12`
             while pl.forma == DOBLE or not signo_unico(pl.datos["en_cada"], pl.datos["grupos"]):
                 pl = self.planteo_de(rng, estrato, recientes)
@@ -113,6 +128,29 @@ class GeneradorMultiplicacion(GeneradorNumeracion):
             if cabe_en_recipientes(a, b):
                 pl.presentacion = dibujo_grupos(a, b)
         return self._armar(pl, modos, rng)
+
+    @staticmethod
+    def peso_sumas(recientes: Recientes) -> float:
+        """Cuánto pesa la suma frente a todas las tablas juntas. A veces no cabe (tiene que salir una tabla): para
+        acercarse al tercio, pesa más mientras vaya atrasada entre los últimos problemas con el signo oculto."""
+        formas = [d.get("forma") for d in recientes.datos if d.get("forma") in (SIGNO, SIGNO_SUMA)]
+        atrasada = formas.count(SIGNO_SUMA) < len(formas) * PROPORCION_SUMAS
+        return PROPORCION_SUMAS / (1 - PROPORCION_SUMAS) * (EMPUJE if atrasada else 1)
+
+    def suma_conocida(self, a: int, b: int) -> bool:
+        """6 + 3, 6 + 4 y 10 + 7 son de 1.º U3 y U5 L1; 6 + 7 pide saber completar a 10."""
+        return self.SUMAS_LLEVANDO or a + b <= 10 or 10 in (a, b)
+
+    def suma_oculta(self, rng: random.Random, recientes: Recientes) -> PlanteoNum:
+        """`6 _ 4 = 10`, con los mismos números que tendría una multiplicación de la lección: así los números
+        no dicen qué signo es."""
+        tablas = {e: x for e, x in self.ESTRATOS.items() if e is not None}
+        while True:
+            pl = self.planteo_de(rng, elegir(rng, list(tablas), list(tablas.values())), recientes)
+            a, b = pl.datos["en_cada"], pl.datos["grupos"]
+            # El doble tiene la tabla en segundo lugar: sus números no son los de `4 _ 3 = 12`
+            if pl.forma != DOBLE and signo_suma_unico(a, b) and self.suma_conocida(a, b):
+                return signo_suma(a, b)
 
     def factor(self, rng: random.Random, tabla: int, recientes: Recientes,
                pesos: Optional[dict[int, float]] = None) -> int:
@@ -127,6 +165,14 @@ class GeneradorMultiplicacion(GeneradorNumeracion):
 
     # --- Comprobaciones ---
 
+    def en_rango(self, problema: Problema) -> bool:
+        if problema.datos.get("forma") != SIGNO_SUMA:
+            return super().en_rango(problema)
+        a, b = problema.datos["numeros"]
+        # Los mismos números que `a _ b` con la respuesta ×
+        return (self.admite_signo_oculto and self.coherente(problema) and self.suma_conocida(a, b)
+                and any(self.rango_ok({"en_cada": a, "grupos": b, "tabla": t}, SIGNO) for t in (a, b)))
+
     def coherente(self, problema: ProblemaExpresion) -> bool:
         """Los huecos salen de los datos."""
         d, forma = problema.datos, problema.datos["forma"]
@@ -135,6 +181,8 @@ class GeneradorMultiplicacion(GeneradorNumeracion):
             return correctas == {HUECO_PARIDAD: "impar" if d["n"] % 2 else "par"}
         if forma == PARTES:
             return correctas == {HUECO_RESULTADO: sum(a * b for a, b in d["partes"])}
+        if forma == SIGNO_SUMA:
+            return signo_suma_unico(*d["numeros"]) and correctas == {HUECO_OPERADOR: OPCION_SUMA.id}
         a, b = d["en_cada"], d["grupos"]
         if forma == SIGNO:
             return signo_unico(a, b) and correctas == {HUECO_OPERADOR: OPCION_POR.id}

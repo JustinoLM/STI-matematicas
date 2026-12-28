@@ -23,7 +23,14 @@ Con decenas, un 65 % pasa por el 100 (50 + 80, 150 − 60); los totales llegan a
 
 import random
 
-from app.nucleo.lecciones.naturales.comun import CALCULO, RESTA, SUMA, GeneradorNaturales, Planteo
+from app.nucleo.lecciones.naturales.comun import (
+    CALCULO,
+    RESTA,
+    SUMA,
+    GeneradorNaturales,
+    Planteo,
+    cuenta,
+)
 from app.nucleo.lecciones.naturales.mixto import GeneradorMixto
 from app.nucleo.lecciones.naturales.numeracion import HUECO_RESULTADO
 from app.nucleo.lecciones.naturales.reagrupar import (
@@ -158,9 +165,10 @@ class _DecenasYCentenas(GeneradorNaturales):
         op = problema.datos["operaciones"][0]
         v, nombre = (100, "centenas") if problema.datos["tipo"].endswith("centenas") else (10, "decenas")
         r = (a + b if op == SUMA else a - b) // v
-        return {1: f"Piensa en {nombre}: {a} son {a // v} {nombre} y {b} son {b // v}.",
+        return {1: f"Piensa en {nombre}: {a} {'es' if a == v else 'son'} {cuenta(a // v, nombre[:-1], nombre)} y {b} "
+                   f"{'es' if b == v else 'son'} {b // v}.",
                 2: f"{'Suma' if op == SUMA else 'Resta'} las {nombre}: {a // v} {op} {b // v}.",
-                3: f"Son {r} {nombre if r != 1 else nombre[:-1]}. ¿Qué número es?"}[nivel]
+                3: f"{'Es' if r == 1 else 'Son'} {cuenta(r, nombre[:-1], nombre)}. ¿Qué número es?"}[nivel]
 
 
 def cambia_de_centena(a: int, b: int, tipo: str) -> bool:

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
+from app.nucleo.lecciones.naturales.comun import cuenta
 from app.nucleo.lecciones.naturales.numeracion import HUECO_RESULTADO, PlanteoNum, _hn, _n
 from app.nucleo.lecciones.naturales.reglas_numeracion import _regla
 from app.nucleo.problema import RefHueco, Segmento, Simbolo, Texto
@@ -124,25 +125,27 @@ PREFERIDAS_REAGRUPAR = frozenset(r.codigo for r in (UNA_TRAS_OTRA, SIN_PASAR, ES
 
 # ─── Pistas ──────────────────────────────────────────────────────────────────
 
-def _k(n: int, uno: str, varios: str) -> str:
-    return f"{n} {uno if n == 1 else varios}"
-
-
 def pista_reagrupar(datos: dict, nivel: int) -> str:
     forma, (c, d, u) = datos["forma"], datos["partes"]
     if forma == CUANTAS_UNIDADES:
         return {1: "Una barra de 10 son 10 cubos.",
-                2: f"{_k(d, 'decena es', 'decenas son')} {10 * d} unidades.",
-                3: f"Junta {10 * d} y {u}."}[nivel]
+                2: f"{cuenta(d, 'decena es', 'decenas son')} {10 * d} unidades.",
+                3: f"Junta {10 * d} y {u}."}[nivel] if u else {
+                    1: "Una barra de 10 son 10 cubos.", 2: "No hay cubos sueltos: cuenta solo las barras, de 10 en 10.",
+                    3: f"Cuenta de 10 en 10, {cuenta(d, 'vez', 'veces')}."}[nivel]
     if forma == CUANTAS_DECENAS:
         return {1: "Una placa de 100 son 10 barras de 10.",
-                2: f"{_k(c, 'centena es', 'centenas son')} {10 * c} decenas.",
-                3: f"Junta {10 * c} decenas y {d}."}[nivel]
+                2: f"{cuenta(c, 'centena es', 'centenas son')} {10 * c} decenas.",
+                3: f"Junta {10 * c} decenas y {d}."}[nivel] if d else {
+                    1: "Una placa de 100 está hecha de barras.",
+                    2: "Cuenta de 10 en 10 hasta llegar a 100: así sabes cuántas barras hay en una placa.",
+                    3: "Hay una sola placa. ¿Cuántas veces contaste para llegar a 100?" if c == 1 else
+                       f"Hay {c} placas: suma {c} veces las barras de una placa."}[nivel]
     if d >= 10:                                    # 2 centenas y 15 decenas: 10 decenas son 1 centena
         return {1: "10 barras de 10 forman una placa de 100.",
-                2: f"{d} decenas son {_k(d // 10, 'centena', 'centenas')} y {_k(d % 10, 'decena', 'decenas')}.",
-                3: f"Ahora tienes {_k(c + d // 10, 'centena', 'centenas')}, {_k(d % 10, 'decena', 'decenas')} y "
-                   f"{_k(u, 'unidad', 'unidades')}."}[nivel]
+                2: f"{d} decenas son {cuenta(d // 10, 'centena', 'centenas')} y {cuenta(d % 10, 'decena', 'decenas')}.",
+                3: f"Ahora tienes {cuenta(c + d // 10, 'centena', 'centenas')}, {cuenta(d % 10, 'decena', 'decenas')} y "
+                   f"{cuenta(u, 'unidad', 'unidades')}."}[nivel]
     return {1: "10 cubos forman una barra de 10.",
-            2: f"{u} unidades son {_k(u // 10, 'decena', 'decenas')} y {_k(u % 10, 'unidad', 'unidades')}.",
-            3: f"Ahora tienes {_k(d + u // 10, 'decena', 'decenas')} y {_k(u % 10, 'unidad', 'unidades')}."}[nivel]
+            2: f"{u} unidades son {cuenta(u // 10, 'decena', 'decenas')} y {cuenta(u % 10, 'unidad', 'unidades')}.",
+            3: f"Ahora tienes {cuenta(d + u // 10, 'decena', 'decenas')} y {cuenta(u % 10, 'unidad', 'unidades')}."}[nivel]

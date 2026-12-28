@@ -17,9 +17,11 @@ from app.models.nucleo import (
     ALERTA_EXCELENCIA,
     DOMINIO_DOMINADO,
     DOMINIO_EN_PROGRESO,
+    PROBLEMA_PENDIENTE,
     PROBLEMA_TERMINADO,
     SESION_COMPLETADA,
     XP_LECCION_DOMINADA,
+    ZONA_DIAGNOSTICO,
     ZONA_EXTENSION,
     ZONA_NORMAL,
     ZONA_REFUERZO,
@@ -399,6 +401,49 @@ async def test_plan_por_trimestre_no_pisa_el_ajuste_manual():
         await hab.deshabilitar(al.id, prof.id, L2)
         cat = {x["id"]: x for x in await hab.catalogo(al.id, prof.id)}
         assert cat[L2]["plan_trimestres"] == [2, 3] and cat[L2]["ajuste_manual"] is True
+
+
+@pytest.mark.db
+@pytest.mark.asyncio
+async def test_ficha_cuenta_el_uso_de_pistas_por_leccion():
+    async with TestSessionLocal() as db:
+        prof, al, ests = await _salon_con_practica(db, 2)
+        est = ests[0]
+
+        async def con_pistas(anio_id, lec, niveles, **kw):
+            s = await _practica(db, est.id, anio_id, lec, [True] * len(niveles), **kw)
+            filas = (await db.execute(select(NucleoProblemaSesion).where(NucleoProblemaSesion.sesion_id == s.id)
+                                      .order_by(NucleoProblemaSesion.orden))).scalars().all()
+            for ps, nivel in zip(filas, niveles, strict=True):
+                ps.pista_max_nivel = nivel
+            await db.flush()
+            return filas
+
+        await con_pistas(al.id, L1, [1, 2, 3, 0])
+        await con_pistas(al.id, L1, [3], zona=ZONA_EXTENSION)
+        await con_pistas(al.id, L1, [0, 0], zona=ZONA_DIAGNOSTICO)            # allí no hay pistas: no cuenta
+        await con_pistas(al.id, L2, [2], fecha=datetime(2026, 4, 15, 15, 0))  # primer trimestre
+        [pendiente] = await con_pistas(al.id, L1, [3])
+        pendiente.estado, pendiente.fecha_fin = PROBLEMA_PENDIENTE, None      # sin terminar: todavía no cuenta
+        _, viejo = await salon_con_estudiantes(db, [], profesor=prof, anio=2025, nombre="K-B")
+        viejo.estado = ANIO_CERRADO
+        await con_pistas(viejo.id, L1, [3, 3], fecha=datetime(2025, 8, 1))    # otro año lectivo
+        await db.flush()
+
+        serv = ServicioSeguimiento(db, P, reloj=lambda: AHORA)
+
+        async def uso(estudiante, trimestre=None):
+            ficha = await serv.ficha(al.id, prof.id, estudiante.id, trimestre)
+            return {x["leccion_id"]: (x["problemas_terminados"], x["problemas_con_pista"], x["problemas_con_pista_3"])
+                    for x in ficha["lecciones"]}
+
+        # L1: 3 de la preparación + 4 + 1 de extensión
+        hoy = await uso(est)
+        assert (hoy[L1], hoy[L2], hoy[EXT]) == ((8, 4, 2), (1, 1, 0), (1, 0, 0))
+        t1 = await uso(est, 1)
+        assert (t1[L1], t1[L2]) == ((0, 0, 0), (1, 1, 0))
+        otro = await uso(ests[1])                                             # nada se mezcla entre estudiantes
+        assert (otro[L1], otro[L2]) == ((3, 0, 0), (0, 0, 0))
 
 
 @pytest.mark.db

@@ -132,6 +132,11 @@ class EstadoNucleoOut(BaseModel):
     diagnostico_pendiente: bool = Field(False, description="Al entrar a practicar empieza (o sigue) el diagnóstico")
 
 
+class PistaVistaOut(BaseModel):
+    nivel: int
+    texto: str
+
+
 class ProblemaOut(BaseModel):
     sesion_completada: bool
     problema_sesion_id: Optional[int] = None
@@ -139,6 +144,8 @@ class ProblemaOut(BaseModel):
     problema: Optional[dict[str, Any]] = Field(None, description="Vista pública: sin respuestas")
     intentos_restantes: Optional[int] = None
     pistas_habilitadas: Optional[dict[str, bool]] = None
+    pistas_vistas: list[PistaVistaOut] = Field(default_factory=list, description="Las que ya pidió en este problema")
+    costo_pista_3: int = Field(0, description="Puntos que cuesta la pista 3; 0 = gratis")
     diagnostico: bool = False
     avance: Optional[float] = Field(None, description="Diagnóstico: avance entre 0 y 1 (sin conteos)")
 

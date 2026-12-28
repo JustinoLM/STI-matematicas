@@ -185,9 +185,10 @@ class PatronesYSecuencias(GeneradorNumeracion):
             return "Mira dos números seguidos: ¿el segundo es mayor o menor?, ¿cuánto cambia?"
         if d["forma"] == PATRON:
             return (f"De {x} a {y}: los números {'suben' if sube else 'bajan'}." if nivel == 2 else
-                    f"Cuenta de uno en uno desde {min(x, y)} hasta {max(x, y)}: ¿cuántos números avanzas?")
+                    f"Las unidades no cambian. ¿Cuántas decenas hay de {min(x, y)} a {max(x, y)}?" if paso % 10 == 0
+                    else f"Cuenta de uno en uno desde {min(x, y)} hasta {max(x, y)}: ¿cuántos números avanzas?")
         if nivel == 2:
-            return f"De {x} a {y} {'suben' if sube else 'bajan'} {paso}. Cada vez cambia lo mismo."
+            return f"De {x} a {y}, los números {'suben' if sube else 'bajan'} de {paso} en {paso}."
         k = min(j for j in ocultos if j is not None)
         if k == 0:
             return f"El número que falta va antes del {ts[1]}: {ts[1]} {RESTA if sube else SUMA} {paso}." \

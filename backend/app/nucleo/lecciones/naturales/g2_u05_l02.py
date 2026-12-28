@@ -32,7 +32,7 @@ from app.nucleo.lecciones.naturales.multiplicacion import GeneradorTablas
 
 class TablasDel2Al5(GeneradorTablas):
     leccion_id = "g2-u05-l02"
-    version = 1
+    version = 2
     TABLAS = (2, 5, 3, 4)
     ESTRATOS = {2: 0.2, 5: 0.2, 3: 0.26, 4: 0.26, None: 0.08}      # None: pares e impares
     FORMAS = {CALCULO: 0.45, SEMIRRECTA: 0.17, ARREGLO: 0.12, FALTANTE: 0.11, DOBLE: 0.07}

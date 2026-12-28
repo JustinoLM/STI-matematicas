@@ -159,7 +159,8 @@ describe('"Comprobar" en vertical', () => {
     const barra = screen.getByTestId('barra-comprobar');
     expect(barra.className).toMatch(/\bsticky\b/);
     expect(barra.className).toMatch(/bottom-0/);
-    expect(barra.className).toMatch(/md:landscape:static/);
+    // Desde la fase 8d también en horizontal: con la franja de pistas, los problemas altos no caben enteros
+    expect(barra.className).not.toMatch(/md:landscape:static/);
     expect(within(barra).getByTestId('comprobar')).toBeInTheDocument();
   });
 });

@@ -44,9 +44,10 @@ FACTORES_USO = {2: 0.08, 3: 0.11, 4: 0.11, 5: 0.1, 6: 0.14, 7: 0.14, 8: 0.14, 9:
 
 class UtilicemosLaMultiplicacion(GeneradorMultiplicacion):
     leccion_id = "g2-u07-l02"
-    version = 1
+    version = 2
     admite_signo_oculto = True
     admite_iconos = True
+    SUMAS_LLEVANDO = True           # por 2.º U4 L1 → U2 L1 → 1.º U5 L2
     ESTRATOS = {BAJAS: 0.3, 6: 0.15, 7: 0.15, 8: 0.15, 9: 0.15, None: 0.1}     # None: partes
     FORMAS = {CALCULO: 0.32, PLANTEO: 0.13, LONGITUD: 0.15, CONMUTATIVA: 0.12, UN_GRUPO_MAS: 0.18}
 

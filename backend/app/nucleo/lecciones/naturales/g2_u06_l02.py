@@ -243,7 +243,9 @@ class SumemosYRestemosLongitudes(GeneradorNaturales):
             (x, _), (y, _) = a, b
             return {1: f"{verbo} como siempre: los dos números son centímetros.",
                     2: f"Unidades: {x % 10} {op} {y % 10}. Decenas: {x // 10} {op} {y // 10}.",
-                    3: f"Las unidades dan {r[0] % 10} y las decenas {r[0] // 10}. ¿Cuántos centímetros son?"}[nivel]
+                    3: f"Las unidades dan {r[0] % 10} y las decenas {r[0] // 10}. ¿Cuántos centímetros son?"
+                       if r[0] >= 10 else "Las decenas se van todas. Cuenta solo las unidades que quedan."}[nivel]
         return {1: f"{verbo} centímetros con centímetros y milímetros con milímetros.",
                 2: f"Centímetros: {a[0]} {op} {b[0]}. Milímetros: {a[1]} {op} {b[1]}.",
-                3: f"Los milímetros son {r[1]}. ¿Cuánto es {a[0]} {op} {b[0]} en centímetros?"}[nivel]
+                3: ("Empieza por los milímetros: " + (f"a {a[1]} {'agrégale' if op == SUMA else 'quítale'} {b[1]}." if b[1]
+                    else f"son {a[1]} y no cambian.") + " Haz lo mismo con los centímetros.")}[nivel]

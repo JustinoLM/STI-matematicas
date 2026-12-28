@@ -6,6 +6,9 @@
  * en naranja el hueco y dice cuántos intentos quedan. La celebración y la solución van en la
  * pantalla entre problemas (la muestra la página al recibir onTerminado).
  *
+ * Pistas (fase 8d): el botón va junto a "Comprobar" y el texto en una franja de la página, sin tapar
+ * nada. No aparecen en el diagnóstico.
+ *
  * El componente se monta de nuevo en cada problema (key = problema_sesion_id).
  */
 
@@ -24,12 +27,13 @@ import { Check } from 'lucide-react';
 import { getErrorMessage } from '@/services/api';
 import { nucleoService } from '@/services/nucleoService';
 import type { Lugar, Problema, ProblemaTurno, Respuestas, ResultadoRespuesta, EnvioRespuesta } from '@/types/nucleo';
+import { usePistas, type PedirPista, type RecargarTurno } from '@/hooks/usePistas';
 import { useVoz } from '@/hooks/useVoz';
 import { cn } from '@/lib/utils';
 import { RegistroEventos } from '@/utils/nucleo/eventos';
 import { tocarPrestamo, type Prestamos } from '@/utils/nucleo/columnas';
 import { claseTextoFicha } from '@/utils/nucleo/expresion';
-import { instruccion, textoParaLeer } from '@/utils/nucleo/lectura';
+import { instruccion, leerPista, textoParaLeer } from '@/utils/nucleo/lectura';
 import { textoEnunciado, vocabularioDelTema } from '@/utils/nucleo/plantillas';
 import {
   armarRespuestas,
@@ -51,6 +55,7 @@ import { Enunciado } from './Enunciado';
 import { Expresion } from './Expresion';
 import { Grupos } from './Grupos';
 import { Iconos } from './Iconos';
+import { BotonPista, FranjaPistas } from './Pistas';
 import { Semirrecta } from './Semirrecta';
 import { tarjetasDesdeNumeros, type Tarjeta } from '@/utils/nucleo/ordenar';
 import { OrdenarTarjetas } from './OrdenarTarjetas';
@@ -68,14 +73,21 @@ interface ProblemaNucleoProps {
   onTerminado: (resultado: ResultadoRespuesta, problema: Problema) => void;
   /** Inyectables para las pruebas */
   enviar?: EnviarRespuesta;
+  pedirPista?: PedirPista;
+  recargarTurno?: RecargarTurno;
   reloj?: () => number;
 }
 
-export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, enviar = nucleoService.responder, reloj }: ProblemaNucleoProps) {
+export function ProblemaNucleo({
+  sesionId, turno, icono, tema, onTerminado, enviar = nucleoService.responder, pedirPista = nucleoService.pista,
+  recargarTurno = nucleoService.siguiente, reloj,
+}: ProblemaNucleoProps) {
   const problema = turno.problema;
   const registro = useRef<RegistroEventos>();
   if (!registro.current) registro.current = new RegistroEventos(reloj);
   const voz = useVoz();
+  const pistas = usePistas({ sesionId, turno, pedir: pedirPista, recargar: recargarTurno });
+  const botonPista = useRef<HTMLButtonElement>(null);
 
   const huecos = useMemo(() => (problema.forma === 'expresion' ? problema.huecos : []), [problema]);
   const huecosArrastre = useMemo(() => huecos.filter(seArrastra), [huecos]);
@@ -172,12 +184,27 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
     voz.hablar(textoParaLeer(problema, tema));
   };
 
+  // Un solo audio: `hablar` corta el anterior, y pedir otra pista calla lo que esté sonando
+  const escucharPista = (texto: string) => {
+    registro.current!.usarVoz();
+    voz.hablar(leerPista(texto));
+  };
+  const alPedirPista = () => {
+    voz.callar();
+    pistas.pedirSiguiente();
+  };
+  const alCerrarAviso = (accion: () => void) => {
+    voz.callar();
+    botonPista.current?.focus({ preventScroll: true });     // los botones del aviso desaparecen
+    accion();
+  };
+
   // ── Comprobar ────────────────────────────────────────────────────────────
   const orden = tarjetas.map(t => t.valor);
   const completo = problemaCompleto(problema, respuestas, orden);
 
   const comprobar = async () => {
-    if (!completo || enviando) return;
+    if (!completo || enviando || pistas.pidiendo) return;
     setEnviando(true);
     setMensaje(null);
     voz.callar();
@@ -265,6 +292,13 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
         )}
       </div>
 
+      {/* Pistas. Vertical: entre el problema y el banco, cerca del botón. Horizontal: de lado a lado, arriba,
+          porque debajo quedarían fuera de la pantalla en los problemas altos. */}
+      {pistas.disponible && (
+        <FranjaPistas pistas={pistas} vozDisponible={voz.disponible} onEscuchar={escucharPista}
+          onAceptar={() => alCerrarAviso(pistas.aceptarAviso)} onRechazar={() => alCerrarAviso(pistas.rechazarAviso)} />
+      )}
+
       {/* La semirrecta necesita ancho: en vertical va entre la expresión y el banco; en horizontal,
           debajo de las dos columnas, de lado a lado. */}
       {presentacion?.tipo === 'semirrecta' && (
@@ -287,27 +321,34 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
           />
         )}
 
-        {campos.length > 0 && <TecladoNumerico onDigito={alDigito} onBorrar={alBorrar} deshabilitado={enviando} />}
+        {campos.length > 0 && <TecladoNumerico onDigito={alDigito} onBorrar={alBorrar} deshabilitado={enviando}
+          compacto={pistas.vistas.length > 0 || pistas.avisando} />}
 
         {/* Vertical (fase 7b): el mensaje y "Comprobar" van en una barra pegada al borde de abajo, así el
             botón se ve siempre sin desplazarse y el mensaje aparece encima sin moverlo.
-            Horizontal: alto fijo para dos líneas, para que el botón tampoco se mueva. */}
-        <div className="sticky bottom-0 z-10 -mx-2 flex w-[calc(100%+1rem)] flex-col items-center gap-1 rounded-t-3xl bg-white/95 px-2 pb-2 pt-1 md:landscape:static md:landscape:mx-0 md:landscape:w-full md:landscape:gap-0 md:landscape:bg-transparent md:landscape:p-0"
+            Horizontal: alto fijo para dos líneas, para que el botón tampoco se mueva; y también pegada abajo,
+            por si con la franja de pistas el problema no cabe entero. */}
+        <div className="sticky bottom-0 z-10 -mx-2 flex w-[calc(100%+1rem)] flex-col items-center gap-1 rounded-t-3xl bg-white/95 px-2 pb-2 pt-1 md:landscape:mx-0 md:landscape:w-full md:landscape:gap-0 md:landscape:bg-slate-50 md:landscape:p-0"
           data-testid="barra-comprobar">
         <div className="flex items-center justify-center md:landscape:min-h-[3.5rem]" aria-live="polite">
           {mensaje && <p className="text-center text-2xl font-semibold text-orange-700" data-testid="mensaje">{mensaje}</p>}
         </div>
 
+        <div className="flex w-full items-stretch justify-center gap-3 sm:gap-8 md:landscape:gap-6">
+        {pistas.disponible && (
+          <BotonPista pistas={pistas} onPedir={alPedirPista} deshabilitado={enviando} refBoton={botonPista} />
+        )}
         <button
           type="button"
           onClick={comprobar}
-          disabled={!completo || enviando}
+          disabled={!completo || enviando || pistas.pidiendo}
           data-testid="comprobar"
-          className="flex min-h-[4.5rem] min-w-[16rem] items-center justify-center gap-3 rounded-3xl bg-green-600 px-10 text-3xl font-bold text-white shadow-lg disabled:bg-slate-300 disabled:text-slate-500"
+          className="flex min-h-[4.5rem] flex-1 items-center justify-center gap-3 rounded-3xl bg-green-600 px-2 text-xl sm:max-w-xs sm:px-8 sm:text-3xl font-bold text-white shadow-lg disabled:bg-slate-300 disabled:text-slate-500"
         >
-          <Check className="h-9 w-9" />
+          <Check className="hidden h-9 w-9 sm:block" />
           Comprobar
         </button>
+        </div>
         </div>
       </div>
       <p className="sr-only">Intentos que quedan: {intentosRestantes}</p>

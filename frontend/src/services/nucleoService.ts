@@ -18,6 +18,7 @@ import type {
   LeccionSalon,
   PlanTrimestres,
   ProblemaTurno,
+  ResultadoPista,
   ResultadoRespuesta,
   Seguimiento,
   SesionNucleo,
@@ -47,6 +48,14 @@ export const nucleoService = {
     return (await apiClient.post<ResultadoRespuesta>(
       `/nucleo/sesiones/${sesionId}/problemas/${problemaSesionId}/respuesta`,
       envio,
+    )).data;
+  },
+
+  /** Pide una pista (en orden). Volver a pedir una ya vista no cobra ni cuenta otra vez */
+  async pista(sesionId: number, problemaSesionId: number, nivel: number): Promise<ResultadoPista> {
+    return (await apiClient.post<ResultadoPista>(
+      `/nucleo/sesiones/${sesionId}/problemas/${problemaSesionId}/pista`,
+      { nivel },
     )).data;
   },
 
