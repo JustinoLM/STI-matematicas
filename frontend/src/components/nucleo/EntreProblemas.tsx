@@ -14,12 +14,16 @@ import type { Problema, ResultadoRespuesta } from '@/types/nucleo';
 import { partesDeLaSolucion } from '@/utils/nucleo/bloques';
 import { vocabularioDelTema } from '@/utils/nucleo/plantillas';
 import { respuestasDesdeSolucion } from '@/utils/nucleo/respuestas';
+import { iconoDelTema } from '@/utils/nucleo/iconos';
+import { Arreglo } from './Arreglo';
 import { Bloques } from './Bloques';
 import { Cinta } from './Cinta';
 import { Expresion } from './Expresion';
+import { Grupos } from './Grupos';
 import { PuntosTienda } from './PuntosTienda';
 import { ListaCelebraciones } from './motivacion/Celebraciones';
 import { Semirrecta } from './Semirrecta';
+import { Tira } from './Tira';
 
 /** Solución de la semirrecta de leer (el número) o de ubicar (la letra de la flecha) */
 function respuestaSemirrecta(solucion: Record<string, unknown> | null): { valor?: number; etiqueta?: string } {
@@ -72,6 +76,16 @@ export function EntreProblemas({ resultado, problema, onSiguiente }: EntreProble
           )}
           {problema.forma === 'expresion' && problema.presentacion?.tipo === 'cinta' && (
             <Cinta presentacion={problema.presentacion} completa />
+          )}
+          {problema.forma === 'expresion' && problema.presentacion?.tipo === 'grupos' && (
+            <Grupos presentacion={problema.presentacion} icono={iconoDelTema(temaActivoId)}
+              vocabulario={vocabularioDelTema(temaActivoId)} />
+          )}
+          {problema.forma === 'expresion' && problema.presentacion?.tipo === 'arreglo' && (
+            <Arreglo presentacion={problema.presentacion} />
+          )}
+          {problema.forma === 'expresion' && problema.presentacion?.tipo === 'tira' && (
+            <Tira presentacion={problema.presentacion} completa />
           )}
           {problema.forma === 'expresion' && resultado.solucion ? (
             <Expresion problema={problema} respuestas={respuestasDesdeSolucion(problema, resultado.solucion)} soloLectura />

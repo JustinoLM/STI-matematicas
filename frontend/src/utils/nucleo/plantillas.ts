@@ -9,7 +9,8 @@
  *
  * En 2.º (fase 8a) las cantidades llegan a 999: van en lugares grandes (la bodega, la pradera) y se
  * guardan de 100 en 100 en el recipiente grande del tema y de 10 en 10 en el pequeño. En la fase 8b se
- * agregan las historias de la cinta (algunas al revés de la operación), las longitudes y los patrones.
+ * agregan las historias de la cinta (algunas al revés de la operación), las longitudes y los patrones, y en
+ * la 8c los grupos iguales de la multiplicación (en cada grupo × grupos).
  *
  * Estilo: el de los libros Panamáticas de 1.º (oraciones cortas, una pregunta al final), con
  * textos propios.
@@ -155,6 +156,13 @@ function frases(v: VocabularioTema) {
     grupos: v.grupo.plural,
     cuantosGrupos: v.grupo.femenino ? '¿Cuántas' : '¿Cuántos',
     cadaGrupo: v.grupo.femenino ? 'cada una' : 'cada uno',
+    unGrupo: v.grupo.singular,
+    losGrupos: v.grupo.femenino ? 'las' : 'los',
+    todosLosGrupos: v.grupo.femenino ? 'todas' : 'todos',
+    otroGrupo: `${v.grupo.femenino ? 'otra' : 'otro'} ${v.grupo.singular}`,
+    unoDeLosGrupos: `${v.grupo.femenino ? 'una' : 'un'} ${v.grupo.singular}`,
+    vacios: (n: number) => `${v.grupo.femenino ? 'vacía' : 'vacío'}${n === 1 ? '' : 's'}`,
+    ningunGrupo: `${v.grupo.femenino ? 'ninguna' : 'ningún'} ${v.grupo.singular}`,
   };
 }
 
@@ -435,6 +443,73 @@ const SITUACIONES: Record<string, Armador> = {
       + (p.forma === 'expresion' && p.huecos.length > 1 ? '¿Qué números faltan?' : '¿Qué número falta?'),
   patron_cuanto: (_n, v) => `${frases(v).P1} escribió esta secuencia. ¿Cuánto cambia cada vez?`,
 
+  // Multiplicación (fase 8c). Las cantidades van en el orden "en cada grupo, grupos"
+  grupos_iguales: ([x, g], v, variante) => {
+    const f = frases(v);
+    const pregunta = `${f.cuantos} ${f.plural} hay en total?`;
+    if (g === 0) return `En cada ${f.unGrupo} caben ${f.obj(x)}, pero no hay ${f.ningunGrupo}. ${pregunta}`;
+    if (x === 0) return `Hay ${f.grupo(g)} ${f.vacios(g)}. ${pregunta}`;
+    if (g === 1) return `Hay ${f.grupo(1)} con ${f.obj(x)}. ${pregunta}`;
+    return elegir([
+      `Hay ${f.grupo(g)} con ${f.obj(x)} ${f.cadaGrupo}. ${pregunta}`,
+      `${f.P1} pone ${f.obj(x)} en cada ${f.unGrupo} y usa ${f.grupo(g)}. ${pregunta}`,
+    ], variante);
+  },
+  grupos_mirar: (_n, v) => {
+    const f = frases(v);
+    return `En ${f.todosLosGrupos} ${f.losGrupos} ${f.grupos} hay la misma cantidad de ${f.plural}. ${f.cuantos} hay en cada grupo?`;
+  },
+  grupos_plantear: (_n, v) => {
+    const f = frases(v);
+    return `En ${f.todosLosGrupos} ${f.losGrupos} ${f.grupos} hay la misma cantidad de ${f.plural}. ¿Qué multiplicación es?`;
+  },
+  suma_a_producto: (_n, v) => {
+    const f = frases(v);
+    return `${f.P1} sumó ${f.los} ${f.plural} de ${f.todosLosGrupos} ${f.losGrupos} ${f.grupos}. ¿Qué multiplicación es?`;
+  },
+  grupos_faltante: ([x, total], v, variante) => {
+    const f = frases(v);
+    return elegir([
+      `${f.P1} tiene ${f.obj(total)} y pone ${x} en cada ${f.unGrupo}. ${f.cuantosGrupos} ${f.grupos} usa?`,
+      `Hay ${f.obj(total)} en ${f.grupos} de ${x}. ${f.cuantosGrupos} ${f.grupos} son?`,
+    ], variante);
+  },
+  saltos_iguales: ([salto, veces], v) =>
+    `${frases(v).P1} parte del 0 y da ${veces} ${veces === 1 ? 'salto' : 'saltos'} de ${salto}. ¿A qué número llega?`,
+  arreglo_columnas: ([x, g], v) => {
+    const f = frases(v);
+    return `${f.P1} ordenó ${f.los} ${f.plural} en ${columnas(g, x)}. ${f.cuantos} hay en total?`;
+  },
+  arreglo_partes: ([x1, g1, x2, g2], v) => {
+    const f = frases(v);
+    return `${f.P1} ordenó ${f.los} ${f.plural} en dos partes: ${columnas(g1, x1)} y ${columnas(g2, x2)}. ${f.cuantos} hay en total?`;
+  },
+  veces_2: (n, v) => vecesMas(n[0], v, 'doble'),
+  veces_3: (n, v) => vecesMas(n[0], v, 'triple'),
+  veces_4: (n, v) => vecesMas(n[0], v, 'cuádruple'),
+  veces_5: (n, v) => vecesMas(n[0], v, 'quíntuple'),
+  pares: ([n], v) => {
+    const f = frases(v);
+    return `${f.P1} pone ${f.obj(n)} de dos en dos. ¿El ${n} es par o impar?`;
+  },
+  veces_longitud: ([medida, veces], v, variante) => {
+    const f = frases(v);
+    return elegir([
+      `${f.P1} une ${veces} pedazos de ${v.largo.singular} de ${medida} cm cada uno. ¿Cuántos centímetros miden juntos?`,
+      `Un pedazo de ${v.largo.singular} mide ${medida} cm. ¿Cuántos centímetros miden ${veces} pedazos iguales?`,
+    ], variante);
+  },
+  conmutativa_por: (_n, v) =>
+    `${frases(v).P1} cambió el orden de los factores y el resultado es el mismo. ¿Qué número falta?`,
+  un_grupo_mas: ([x, g], v) => {
+    const f = frases(v);
+    return `Había ${f.grupo(g)} con ${f.obj(x)}${g === 1 ? '' : ` ${f.cadaGrupo}`}. ${f.P1} agregó ${f.otroGrupo} igual. ${f.cuantos} ${f.plural} hay ahora?`;
+  },
+  un_grupo_menos: ([x, g], v) => {
+    const f = frases(v);
+    return `Había ${f.grupo(g)} con ${f.obj(x)} ${f.cadaGrupo}. ${f.P1} quitó ${f.unoDeLosGrupos}. ${f.cuantos} ${f.plural} quedan?`;
+  },
+
   ordenar: (_n, v, _variante, p) => {
     const f = frases(v);
     const orden = p.forma === 'ordenar' && !p.ascendente ? 'de mayor a menor' : 'de menor a mayor';
@@ -444,6 +519,15 @@ const SITUACIONES: Record<string, Armador> = {
 
 /** "de" + persona o lugar, con la contracción: "del pirata Tomás", "de la capitana Coral", "de Ana" */
 const de = (persona: string) => (persona.startsWith('el ') ? `del ${persona.slice(3)}` : `de ${persona}`);
+
+/** "6 columnas de 4" */
+const columnas = (cuantas: number, deCuanto: number) => `${cuantas} ${cuantas === 1 ? 'columna' : 'columnas'} de ${deCuanto}`;
+
+/** "Ana tiene 4 manzanas y Tomás tiene el triple. ¿Cuántas tiene Tomás?" */
+function vecesMas(base: number, v: VocabularioTema, palabra: string): string {
+  const f = frases(v);
+  return `${f.P1} tiene ${f.obj(base)} y ${f.p2} tiene el ${palabra}. ${f.cuantos} tiene ${f.p2}?`;
+}
 
 /** Las dos medidas del problema de longitudes, ya escritas */
 function medidas(n: number[], p: Problema): string[] {
@@ -483,6 +567,7 @@ const CIERRES: Record<string, (r: number, f: ReturnType<typeof frases>) => strin
   cinta_parte: (r, f) => `Hay ${r} ${f.pequenos}.`,
   cinta_llegaron: r => `Trajeron ${r}.`,
   cinta_quedan: r => `Quedan ${r}.`,
+  grupos_iguales: r => `En total hay ${r}.`,
 };
 
 /** Lo mismo con longitudes: el resultado es la medida escrita después del = */

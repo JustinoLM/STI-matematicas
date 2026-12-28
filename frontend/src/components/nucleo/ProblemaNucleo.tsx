@@ -43,16 +43,19 @@ import {
   seArrastra,
   type Campo,
 } from '@/utils/nucleo/respuestas';
+import { Arreglo } from './Arreglo';
 import { BancoRespuestas, CLASES_FICHA, type DatosFicha } from './BancoRespuestas';
 import { Bloques } from './Bloques';
 import { Cinta } from './Cinta';
 import { Enunciado } from './Enunciado';
 import { Expresion } from './Expresion';
+import { Grupos } from './Grupos';
 import { Iconos } from './Iconos';
 import { Semirrecta } from './Semirrecta';
 import { tarjetasDesdeNumeros, type Tarjeta } from '@/utils/nucleo/ordenar';
 import { OrdenarTarjetas } from './OrdenarTarjetas';
 import { TecladoNumerico } from './TecladoNumerico';
+import { Tira } from './Tira';
 
 export type EnviarRespuesta = (sesionId: number, problemaSesionId: number, envio: EnvioRespuesta) => Promise<ResultadoRespuesta>;
 
@@ -231,6 +234,12 @@ export function ProblemaNucleo({ sesionId, turno, icono, tema, onTerminado, envi
           <Bloques cantidad={presentacion.cantidades[0]} partes={presentacion.partes} />
         ) : presentacion?.tipo === 'cinta' ? (
           <Cinta presentacion={presentacion} />
+        ) : presentacion?.tipo === 'grupos' ? (
+          <Grupos presentacion={presentacion} icono={icono} vocabulario={vocabularioDelTema(tema)} />
+        ) : presentacion?.tipo === 'arreglo' ? (
+          <Arreglo presentacion={presentacion} />
+        ) : presentacion?.tipo === 'tira' ? (
+          <Tira presentacion={presentacion} />
         ) : iconos.length > 0 && (
           <Iconos cantidades={iconos} icono={icono} />
         )}

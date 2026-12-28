@@ -13,9 +13,13 @@ GeneradorLeccion registrada en app/nucleo/registro.py. Lo propio de la lección 
 
 Lo genérico lo da la clase base:
 
-- crear(rng, modos): genera el problema y, en modo banco, arma el banco de cada hueco de número o de
+- crear(rng, modos, recientes): genera el problema y, en modo banco, arma el banco de cada hueco de número o de
   cantidad con unidades;
 - corregir(problema, respuestas): valida cada hueco y clasifica el error de los incorrectos.
+
+Una lección que junta varias cosas (las tablas del 6 al 10) pone `usa_recientes = True` y define
+generar_equilibrado(rng, modos, recientes): recibe los datos de los últimos problemas del estudiante en la
+lección para repartirlas entre ellos (app/nucleo/equilibrio.py, fase 8c).
 
 El generador no guarda estado: todo lo que necesita después (reglas de error, pistas) sale del
 problema, que se guarda como JSON. Si cambia la forma de generar, se sube `version`.
@@ -27,6 +31,7 @@ from decimal import Decimal
 from typing import Any, ClassVar, Sequence
 
 from app.nucleo.banco import armar_banco, armar_banco_cantidad
+from app.nucleo.equilibrio import SIN_RECIENTES, Recientes
 from app.nucleo.errores import ReglaError, clasificar, distractores
 from app.nucleo.modos import ModoRespuesta, ModosProblema
 from app.nucleo.problema import (
@@ -51,6 +56,9 @@ class GeneradorLeccion(ABC):
     admite_signo_oculto: ClassVar[bool] = False
     admite_iconos: ClassVar[bool] = False
     banco_en_grados_intermedios: ClassVar[bool] = True   # en 3.º: banco o teclado según la lección
+
+    # ¿Necesita los problemas recientes del estudiante para repartir lo que junta?
+    usa_recientes: ClassVar[bool] = False
 
     # Paso de los números cercanos con que se completa el banco
     paso_cercano: ClassVar[Decimal] = Decimal(1)
@@ -80,10 +88,15 @@ class GeneradorLeccion(ABC):
         """¿Puede aparecer `valor` como opción del banco? Por defecto, si no es negativo."""
         return valor >= 0
 
+    def generar_equilibrado(self, rng: random.Random, modos: ModosProblema, recientes: Recientes) -> Problema:
+        """Como generar(), mirando los problemas recientes. Solo se usa con `usa_recientes`."""
+        return self.generar(rng, modos)
+
     # --- Lo genérico ---
 
-    def crear(self, rng: random.Random, modos: ModosProblema) -> Problema:
-        problema = self.generar(rng, modos)
+    def crear(self, rng: random.Random, modos: ModosProblema, recientes: Recientes = SIN_RECIENTES) -> Problema:
+        problema = (self.generar_equilibrado(rng, modos, recientes) if self.usa_recientes
+                    else self.generar(rng, modos))
         if problema.leccion_id != self.leccion_id or problema.generador_version != self.version:
             raise ValueError("El problema no corresponde a este generador")
         if problema.modos != modos:

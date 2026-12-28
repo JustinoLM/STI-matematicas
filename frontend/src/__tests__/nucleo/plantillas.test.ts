@@ -44,7 +44,7 @@ describe('enunciados con plantilla', () => {
     for (const tema of Object.keys(VOCABULARIO_POR_TEMA)) {
       for (const situacion of SITUACIONES_CONOCIDAS) {
         for (const variante of [0, 1, 2, 3, 4, 5, 999]) {
-          const texto = textoEnunciado(con(situacion, [8, 3, 2], variante, extra[situacion]), tema);
+          const texto = textoEnunciado(con(situacion, [8, 3, 2, 5], variante, extra[situacion]), tema);
           expect(texto).toBeTruthy();
           expect(texto).not.toMatch(/undefined|NaN|\s{2}/);
           expect(texto).not.toMatch(/\b(de|a) el\b/i);          // "del caballero", "al pirata"

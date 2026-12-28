@@ -59,6 +59,9 @@ el plan.
   - Dentro de un camino, cada lección depende de la anterior, y la primera operación de un rango
     depende de la numeración de ese rango.
   - La resta de un rango depende de la suma del mismo rango, y pedir prestado depende de llevar.
+  - En multiplicación (fase 8c) se añadió lo que piden los rangos del libro: las tablas del 2 al 5
+    dependen también de 1.º U4 L3; las del 6 al 10, de 2.º U1 L1 (llegan a 100); y utilizar la
+    multiplicación, de 2.º U4 L1 (`45 − 9` pide prestado).
   - La validación exige ids únicos, prerrequisitos existentes, **incluidos** y de un grado igual o
     menor, y que no haya ciclos.
   - El grafo está completo para 1.º y 2.º; el de 3.º a 6.º queda pendiente.
@@ -218,6 +221,26 @@ el plan.
     sale de una regla, así que elegirla queda clasificado.
   - Donde hay pocas reglas, los números cercanos pesan más: un 35 % de los bancos de U2 L1 y un
     30 % de leer en U4 L2. Conviene revisar si hace falta otra regla o si basta.
+  - **Multiplicación (fase 8c).** El orden es siempre "en cada grupo × grupos": 3 grupos de 8 es `8 × 3`,
+    en enunciados, dibujos, pistas, solución y voz.
+    - Al plantear (`_ × _ = _`) los huecos llevan rótulo ("en cada grupo", "grupos", "en total").
+      **El orden invertido no se acepta**, porque el rótulo dice qué va en cada hueco, pero se clasifica
+      como `invirtio_grupos_y_elementos` y no como un error de cálculo. Los dos factores son siempre
+      distintos en esos problemas.
+    - Las 19 reglas están en `reglas_multiplicacion.py`. Cuando dos dan el mismo número gana la que
+      explica mejor el error: `5 × 0 → 5` es "por 0 da el número"; `5 × 1 → 6`, "por 1 suma 1"; `3 × 3 → 6`
+      y `2 × 4 → 6`, "sumó"; `5 × 2 → 5`, "puso un factor"; `6 × 6 → 30` o `42`, "contó un grupo de más o de
+      menos" antes que "tabla vecina".
+    - El signo oculto ofrece +, − y ×, y solo sale cuando una única operación da el resultado (`2 × 2` no).
+      En estas lecciones la respuesta es siempre ×.
+    - **Reparto de las tablas** (`equilibrio.py`). Una lección con varias tablas no las sortea a ciegas:
+      mira los últimos 10 problemas de práctica del estudiante en ella (la ventana del dominio) y solo
+      permite las que dejan sitio a las que faltan. Así, en 10 problemas seguidos salen todas y nadie la
+      domina sin haber visto alguna. La regla de dominio no cambió. Las tablas del 6 al 9 son cerca del
+      61 % de U7 L1, y los factores de 6 a 10 cerca de dos tercios.
+    - Quedaron fuera: figuras irregulares que se cuentan por grupos, todos los pares de factores de un
+      número (tienen varias respuestas), unir con líneas, y la tabla de doble entrada para colorear. No
+      caben en las formas de respuesta actuales.
   - El problema llega a la pantalla sin las respuestas correctas, sin los datos internos del
     generador y sin la regla de error de cada opción.
 
@@ -299,6 +322,17 @@ el plan.
 - **Cinta (fase 8b).** `presentacion: {"tipo": "cinta", …}`, en SVG propio: una barra partida en dos,
   con el total en una llave encima, las partes a escala aproximada (con un ancho mínimo para que el
   número quepa) y "?" en lo que falta. En la solución, el "?" se cambia por el número. No lleva íconos.
+- **Grupos iguales (fase 8c).** Todo en SVG propio.
+  - `{"tipo": "grupos", "en_cada", "grupos"}`: recipientes con los objetos del tema. **Límite: 6
+    recipientes, 10 en cada uno y 30 en total.** Con 0 en cada grupo se ven vacíos (hasta 10); con 0 grupos
+    sale un recuadro punteado que dice "Ningún cofre".
+  - `{"tipo": "arreglo", "partes"}`: filas y columnas, hasta 10 × 10. Cada columna es un grupo. Con dos
+    partes, cada una lleva su color.
+  - `{"tipo": "tira", "medida", "unidad", "veces"}`: una longitud repetida.
+  - Más allá del límite de los recipientes se usa la semirrecta (hasta 100) o ningún dibujo.
+  - En la semirrecta, `conteo: "saltos"` escribe 1, 2, 3… sobre los saltos: el acumulado sería la respuesta.
+  - Se midió la forma más grande de cada tipo en 768×1024 y 1024×768, y 25 problemas también en 810×1080:
+    todo cabe, con "Comprobar" a la vista.
 
 ### Qué es genérico y qué es propio de cada tema
 
@@ -525,6 +559,21 @@ el plan.
   claves `nucleo.diagnostico_*` y hay que ajustarlos midiendo cuánto tardan los niños, que también
   tienen que interpretar las figuras. En la verificación, un recorrido terminó por el tope: 15
   problemas en 8,7 minutos.
+- **Con 2.º completo (fase 8c).** Simulación de 400 estudiantes por fila (`scripts/simular_diagnostico.py`).
+  Supone 10 % de descuidos, 20 % de aciertos al azar y 50, 35 y 25 segundos por problema para los perfiles
+  flojo, medio y avanzado. Lecciones sin decidir, en promedio:
+
+  | Lecciones habilitadas | Tope | Flojo | Medio | Avanzado |
+  |---|---|---|---|---|
+  | U1 a U4 de 2.º (12) | 16 problemas, 12 min | 1,0 | 1,4 | 0,8 |
+  | 2.º sin multiplicación (14) | 16 problemas, 12 min | 1,9 | 3,0 | 1,9 |
+  | 2.º completo (18) | 16 problemas, 12 min | 4,6 | 6,5 | 3,5 |
+  | 2.º completo (18) | 20 problemas, 15 min | 2,7 | 4,2 | 1,6 |
+  | 2.º completo (18) | 24 problemas, 18 min | 1,6 | 2,3 | 0,6 |
+  | 1.º y 2.º (39) | 16 problemas, 12 min | 9,9 | 18,4 | 10,7 |
+
+  - Recomendación: dejar el tope como está. Una lección sin decidir solo empieza "sin empezar" y la práctica
+    la descubre. Si el salón habilita por trimestre, el diagnóstico decide casi todo.
 - **Pantalla:** la misma del núcleo, con un mensaje inicial amable y voz. No hay pistas, ni
   conteo "3 de 10", ni corrección: después de cada problema, acierte o falle, aparece "¡Gracias!
   Vamos con otro". Hay una barra de avance sin números. Si el niño sale a mitad, el dashboard dice
@@ -670,7 +719,7 @@ núcleo; en decimales todo sigue igual.
 | 7b. Motivación ✅ | Nivel de jugador por experiencia, bono por dominar, medallas por lección, unidad e hito, mapa del camino con tema, barras de progreso, celebraciones, tienda con nivel reescalado y "Comprobar" siempre visible en tablet vertical |
 | 8a. Números hasta 999 y suma llevando ✅ | 7 generadores de 2.º (U1 L1, L2, L4, L5 y U2 L1 a L3), reglas de valor posicional y de llevar, forma en columnas (también en 1.º U7 L1 y L2), bloques de base diez, plantillas hasta 999 y saldo de puntos |
 | 8b. Resta, cinta, longitudes y secuencias ✅ | 7 generadores nuevos de 2.º (U1 L3, U4 L1 a L4, U6 L2 y U9 L2) y saltos de 3 cifras en U1 L5; reglas de pedir prestado, préstamos en las columnas, gráfica de cinta, banco de cantidades y primer camino de secuencias |
-| 8c. Multiplicación | Lecciones de multiplicación de 2.º |
+| 8c. Multiplicación ✅ | 4 generadores (U5 L1 y L2, U7 L1 y L2), con lo que 2.º queda completo; reglas y pistas de multiplicación, reparto equilibrado de las tablas, grupos, arreglos y tira, par o impar, y simulación del diagnóstico |
 | 9. Lo que sigue | Plan para 3.º a 6.º y para pasar los decimales al núcleo (solo plan) |
 
 ### Pruebas
@@ -680,8 +729,8 @@ núcleo; en decimales todo sigue igual.
   que los números están dentro del rango de la lección.
 - **Por regla de negocio:** pruebas unitarias del dominio, el reparto, la extensión, el refuerzo y
   el cierre automático de la asignación individual.
-- **Estado tras la fase 8b:** 910 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
-  las pruebas, de la integración continua y de las dependencias), y 268 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
+- **Estado tras la fase 8c:** 998 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
+  las pruebas, de la integración continua y de las dependencias), y 287 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
   problemas aleatorios en cerca de 1,4 s. La cantidad y el teclado ya se prueban
   completos con las longitudes (2.º U6 L2); la fracción solo tiene pruebas de Vitest hasta que un
   generador la produzca. El
@@ -748,6 +797,15 @@ núcleo; en decimales todo sigue igual.
     2.º U1 L1 (el número 100), porque llega a totales de 198.
 18. ~~**2.º U1 L3.**~~ Resuelta en la fase 8b: es numérica (10 decenas son 100, sumar decenas y centenas
     completas) y se incluye.
+19. **Configuración por tabla.** ¿Debería el profesor poder elegir qué tablas se practican en 2.º U5 L2 y U7
+    L1? El sistema las reparte solo; no se construyó nada.
+20. **Signo oculto en multiplicación.** La respuesta es siempre ×, igual que en las primeras lecciones de
+    suma es siempre +. ¿Conviene mezclar problemas de suma para que haya que decidir?
+21. **Tope del diagnóstico.** Si un profesor habilita todo 2.º de una vez, quedan entre 3 y 7 lecciones sin
+    decidir. ¿Se sube a 20 problemas y 15 minutos? Falta medir cuánto tardan los niños.
+22. **Pistas en pantalla.** Los generadores las producen en 3 niveles, el servicio de práctica las entrega y
+    el profesor las activa o desactiva por lección, pero la pantalla del estudiante no tiene cómo pedirlas.
+    Falta desde la fase 4 y conviene resolverlo antes de la fase 9.
 
 ---
 

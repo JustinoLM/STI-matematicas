@@ -60,6 +60,7 @@ N = 1200
 LECCIONES = sorted(GENERADORES)
 NUMERACION = [k for k in LECCIONES if not {"naturales.suma", "naturales.resta"} & set(GENERADORES[k].caminos)]
 OPERACIONES = [k for k in LECCIONES if k not in NUMERACION]
+CON_SIGNO_POR = ("g2-u05-l02", "g2-u07-l01", "g2-u07-l02")     # la multiplicación usa la base de numeración
 
 COMBINACIONES = [
     ModosProblema(mostrar_signo=s, mostrar_iconos=i, respuesta=r, opciones_banco=o)
@@ -157,6 +158,19 @@ def test_signo_oculto_sin_ambiguedad(leccion_id):
             correctas += gen.corregir(p, {h.id: c for h, c in zip(ops_huecos, combo)}).correcto
         assert correctas == 1
     assert vistos > 0
+
+
+@pytest.mark.parametrize("leccion_id", CON_SIGNO_POR)
+def test_signo_oculto_de_la_multiplicacion_sin_ambiguedad(leccion_id):
+    """Con +, − y ×, solo una operación da el resultado (2 × 2 nunca sale), y siempre se pregunta el signo."""
+    ocultos = [p for p in muestra(leccion_id) if not p.modos.mostrar_signo]
+    assert ocultos
+    for p in ocultos:
+        a, b = p.datos["en_cada"], p.datos["grupos"]
+        resultados = {"suma": a + b, "resta": a - b, "por": a * b}
+        opciones = [o.id for o in p.huecos["operador"].opciones]
+        assert sorted(opciones) == sorted(resultados) and list(p.huecos) == ["operador"]
+        assert [o for o in opciones if resultados[o] == a * b] == ["por"]
 
 
 @pytest.mark.parametrize("leccion_id", OPERACIONES)
@@ -441,7 +455,8 @@ def test_numeracion_formas_enunciado_e_iconos(leccion_id):
             assert p.iconos is None
             continue
         # El enunciado nunca dice la respuesta (en las secuencias solo dice el salto: "de 2 en 2")
-        if e is not None and p.datos["forma"] != num.SECUENCIA:
+        # Al plantear una multiplicación (2.º, U7 L2) los factores están justamente en el enunciado
+        if e is not None and p.datos["forma"] not in (num.SECUENCIA, "planteo"):
             visibles = {s.valor for s in p.segmentos if isinstance(s, Numero)}
             assert not ({D(c) for c in e["cantidades"]} & (_respuestas_correctas(p) - visibles))
         # Los íconos de apoyo, solo si la configuración los muestra y salen del enunciado

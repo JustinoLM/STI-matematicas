@@ -6,7 +6,7 @@
  * con el tema del estudiante, y la voz lee el enunciado, la instrucción y la expresión.
  */
 
-import type { Hueco, Problema, ProblemaExpresion, Segmento } from '@/types/nucleo';
+import type { Hueco, Problema, ProblemaExpresion, Rotulos, Segmento } from '@/types/nucleo';
 import { textoEnunciado } from './plantillas';
 
 const SIMBOLOS_LEIDOS: Record<string, string> = {
@@ -46,6 +46,31 @@ function esFlecha(h: Hueco): boolean {
   return h.tipo === 'opcion' && h.opciones.every(o => /^[A-Z]$/.test(o.texto));
 }
 
+/** Par o impar (2.º, U5 L2) */
+const esParidad = (h: Hueco) => h.id === 'paridad';
+
+const tieneSimbolo = (p: ProblemaExpresion, simbolo: string) =>
+  p.segmentos.some(s => s.tipo === 'simbolo' && s.simbolo === simbolo);
+
+/** Instrucción de las formas de la multiplicación (fase 8c); null si es una expresión corriente */
+function instruccionMultiplicacion(p: ProblemaExpresion, verbo: string): string | null {
+  const ids = p.huecos.map(h => h.id);
+  if (ids.includes('en_cada')) {
+    return ids.includes('resultado') ? `${verbo} cuántos hay en cada grupo, cuántos grupos son y el total.`
+      : `${verbo} cuántos hay en cada grupo y cuántos grupos son.`;
+  }
+  if (!tieneSimbolo(p, '×')) return null;
+  const pres = p.presentacion;
+  if (ids.includes('grupos')) return `Mira cuántas veces se suma. ${verbo} el número que falta.`;
+  if (ids.includes('paso')) return `Usa el producto que ya está. ${verbo} los números que faltan.`;
+  if (pres?.tipo === 'arreglo') {
+    return pres.partes.length > 1 ? `Calcula cada parte y súmalas. ${verbo} el total.`
+      : `Cada columna es un grupo. ${verbo} el número que falta.`;
+  }
+  if (pres?.tipo === 'tira') return `Todos los pedazos son iguales. ${verbo} el número que falta.`;
+  return null;
+}
+
 function tieneParentesis(p: ProblemaExpresion): boolean {
   return p.segmentos.some(s => s.tipo === 'simbolo' && s.simbolo === '(');
 }
@@ -56,12 +81,15 @@ export function instruccion(p: Problema): string {
   }
   const arrastra = p.modos.respuesta === 'banco';
   if (p.huecos.some(esFlecha)) return 'Arrastra la letra de la flecha que señala el número.';
+  if (p.huecos.some(esParidad)) return 'Arrastra la palabra: par o impar.';
   if (p.huecos.length > 0 && p.huecos.every(esHuecoDeSigno)) {
     return p.huecos.some(esComparacion)
       ? 'Arrastra el signo que va en el espacio: mayor, menor o igual.'
       : 'Arrastra el signo que va en el espacio.';
   }
   const verbo = arrastra ? 'Arrastra' : 'Escribe';
+  const deMultiplicar = instruccionMultiplicacion(p, verbo);
+  if (deMultiplicar) return deMultiplicar;
   const pres = p.presentacion;
   if (pres?.tipo === 'conteo') return `Cuenta. ${verbo} el número.`;
   if (pres?.tipo === 'bloques' && pres.partes) return `Mira los bloques. ${verbo} el número que falta.`;
@@ -98,7 +126,7 @@ export function instruccion(p: Problema): string {
   return varios ? `${verbo} los números que faltan.` : `${verbo} el número que falta.`;
 }
 
-function leerSegmento(s: Segmento, huecos: Map<string, Hueco>): string {
+function leerSegmento(s: Segmento, huecos: Map<string, Hueco>, rotulos: Rotulos): string {
   switch (s.tipo) {
     case 'texto':
       return s.texto === '?' ? 'El número que falta' : s.texto;
@@ -110,7 +138,9 @@ function leerSegmento(s: Segmento, huecos: Map<string, Hueco>): string {
       return SIMBOLOS_LEIDOS[s.simbolo] ?? s.simbolo;
     case 'hueco': {
       const h = huecos.get(s.hueco_id);
+      if (h && rotulos[h.id]) return `¿cuántos ${rotulos[h.id]}?`;
       if (h && esFlecha(h)) return '¿cuál?';
+      if (h && esParidad(h)) return '¿par o impar?';
       if (h && esComparacion(h)) return '¿mayor, menor o igual?';
       if (h && h.tipo === 'opcion') return '¿qué signo?';
       if (h && h.tipo === 'cantidad') return `¿cuántos ${h.unidades.map(u => UNIDADES_LEIDAS[u]?.[1] ?? u).join(' y cuántos ')}?`;
@@ -127,7 +157,9 @@ export function textoParaLeer(p: Problema, temaId?: string | null): string {
     return `${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${p.numeros.join(', ')}.`;
   }
   const huecos = new Map(p.huecos.map(h => [h.id, h]));
-  let expresion = p.segmentos.map(s => leerSegmento(s, huecos)).join(' ');
+  const rotulos = p.presentacion && 'rotulos' in p.presentacion ? p.presentacion.rotulos ?? {} : {};
+  // "= _ cm": la unidad va dentro de la pregunta
+  let expresion = p.segmentos.map(s => leerSegmento(s, huecos, rotulos)).join(' ').replace('¿cuánto? cm', '¿cuántos centímetros?');
   if (tieneParentesis(p)) expresion = expresion.replace(/ ,/g, ',').replace(/^, /, '');
   const enunciado = textoEnunciado(p, temaId);
   return leerMedidas(`${enunciado ? `${enunciado} ` : ''}${instruccion(p)} ${expresion}`);

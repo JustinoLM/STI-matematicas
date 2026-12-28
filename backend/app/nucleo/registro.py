@@ -40,7 +40,11 @@ from app.nucleo.lecciones.naturales.g2_u04_l01 import RestemosPidiendo2Cifras
 from app.nucleo.lecciones.naturales.g2_u04_l02 import RestemosPidiendoUnaVez
 from app.nucleo.lecciones.naturales.g2_u04_l03 import RestemosPidiendoDosVeces
 from app.nucleo.lecciones.naturales.g2_u04_l04 import GraficaDeCinta
+from app.nucleo.lecciones.naturales.g2_u05_l01 import ConozcamosLaMultiplicacion
+from app.nucleo.lecciones.naturales.g2_u05_l02 import TablasDel2Al5
 from app.nucleo.lecciones.naturales.g2_u06_l02 import SumemosYRestemosLongitudes
+from app.nucleo.lecciones.naturales.g2_u07_l01 import TablasDel6Al10
+from app.nucleo.lecciones.naturales.g2_u07_l02 import UtilicemosLaMultiplicacion
 from app.nucleo.lecciones.naturales.g2_u09_l02 import PatronesYSecuencias
 
 GENERADORES: dict[str, GeneradorLeccion] = {
@@ -86,6 +90,11 @@ GENERADORES: dict[str, GeneradorLeccion] = {
         GraficaDeCinta(),
         SumemosYRestemosLongitudes(),
         PatronesYSecuencias(),
+        # 2.º grado: multiplicación (U5 y U7; fase 8c)
+        ConozcamosLaMultiplicacion(),
+        TablasDel2Al5(),
+        TablasDel6Al10(),
+        UtilicemosLaMultiplicacion(),
     )
 }
 

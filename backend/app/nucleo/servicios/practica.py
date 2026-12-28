@@ -54,6 +54,7 @@ from app.models.nucleo import (
 )
 from app.nucleo import dominio as reglas_dominio
 from app.nucleo.dominio import EV_DOMINADA, EstadoDominio, Resultado
+from app.nucleo.equilibrio import SIN_RECIENTES, Recientes
 from app.nucleo.modos import ConfigModosLeccion, Modo, resolver_modos
 from app.nucleo.motivacion import bono_dominio
 from app.nucleo.parametros import ParametrosNucleo, cargar_parametros
@@ -368,6 +369,8 @@ class ServicioPractica:
                 ))
             )).scalars()
         }
+        recientes = (await self._recientes(estudiante_id, leccion_id, item["zona"], p)
+                     if generador.usa_recientes else SIN_RECIENTES)
         for _ in range(_INTENTOS_GENERAR_DISTINTO):
             modos = resolver_modos(
                 config,
@@ -379,7 +382,7 @@ class ServicioPractica:
                 parametros=p,
                 rng=self.rng,
             )
-            problema = problema_a_dict(generador.crear(self.rng, modos))
+            problema = problema_a_dict(generador.crear(self.rng, modos, recientes))
             clave = json.dumps(problema.get("segmentos", problema.get("numeros")))
             if clave not in vistos:
                 break
@@ -392,6 +395,23 @@ class ServicioPractica:
         self.db.add(ps)
         await self.db.flush()
         return ps
+
+    async def _recientes(self, estudiante_id: int, leccion_id: str, zona: str, p: ParametrosNucleo) -> Recientes:
+        """Los últimos problemas terminados de la lección, para que los generadores que juntan varias cosas
+        las repartan. Son los mismos que mira el dominio; extensión y diagnóstico llevan su propia cuenta."""
+        misma_cuenta = (NucleoProblemaSesion.zona == zona if zona in ZONAS_FUERA_DEL_DOMINIO
+                        else NucleoProblemaSesion.zona.notin_(ZONAS_FUERA_DEL_DOMINIO))
+        filas = list((await self.db.execute(
+            select(NucleoProblemaSesion.problema).where(and_(
+                NucleoProblemaSesion.estudiante_id == estudiante_id,
+                NucleoProblemaSesion.leccion_id == leccion_id,
+                NucleoProblemaSesion.estado == PROBLEMA_TERMINADO,
+                misma_cuenta,
+            ))
+            .order_by(NucleoProblemaSesion.fecha_fin.desc(), NucleoProblemaSesion.id.desc())
+            .limit(p.ventana_dominio)
+        )).scalars())
+        return Recientes(tuple(x.get("datos") or {} for x in reversed(filas)), p.ventana_dominio)
 
     async def _problema_del_turno(self, estudiante_id: int, sesion_id: int, problema_sesion_id: int):
         sesion = await self.sesion_del_estudiante(sesion_id, estudiante_id)

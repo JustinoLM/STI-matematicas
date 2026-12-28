@@ -160,6 +160,8 @@ export function Expresion({
   const huecos = new Map(problema.huecos.map(h => [h.id, h]));
   const enColumnas = problema.presentacion?.tipo === 'columnas' ? problema.presentacion : null;
   const columnas = enColumnas?.columnas.length;
+  // Multiplicación: "en cada grupo" y "grupos" debajo de los huecos, para que el orden no se adivine
+  const rotulos = problema.presentacion && 'rotulos' in problema.presentacion ? problema.presentacion.rotulos : undefined;
 
   const renderHueco = (h: Hueco) => {
     const marcado = !!marcas?.has(h.id);
@@ -257,6 +259,15 @@ export function Expresion({
           s.simbolo === ')' && '-ml-1.5')} aria-label={s.simbolo}>{s.simbolo}</span>;
       case 'hueco': {
         const h = huecos.get(s.hueco_id);
+        if (h && rotulos?.[h.id]) {
+          return (
+            <span key={i} className="relative inline-flex min-w-[6.5rem] justify-center md:landscape:min-w-[5.25rem]">
+              {renderHueco(h)}
+              <span className="absolute left-1/2 top-full -translate-x-1/2 whitespace-nowrap text-base font-semibold text-slate-600"
+                data-testid={`rotulo-${h.id}`}>{rotulos[h.id]}</span>
+            </span>
+          );
+        }
         return h ? <span key={i}>{renderHueco(h)}</span> : null;
       }
     }
@@ -283,15 +294,17 @@ export function Expresion({
   const separacion = { normal: 'gap-x-5', larga: 'gap-x-3', muy_larga: 'gap-x-2' }[medida];
 
   return (
-    <div className={cn('flex flex-wrap items-center justify-center gap-y-4', separacion,
+    <div className={cn('flex flex-wrap items-center justify-center', rotulos ? 'gap-y-8 pb-6' : 'gap-y-4', separacion,
       // Con 2 o 3 huecos se parte en varias líneas en horizontal: huecos algo más bajos para que quepan
       medida === 'muy_larga' && 'md:landscape:gap-y-2 md:landscape:[&_[data-testid^=hueco-]]:min-h-[4.75rem]',
-      // Anotar la operación (_ _ _ = _): los 4 huecos en una línea, también con números de 3 cifras
-      problema.huecos.length >= 4 && 'md:landscape:gap-x-2 md:landscape:[&_[data-testid^=hueco-]]:min-w-[4.5rem] '
+      // Anotar la operación (_ _ _ = _) o plantear el producto (_ × _ = _, con rótulos): los huecos en una
+      // línea, también con números de 3 cifras
+      problema.huecos.length >= (rotulos ? 3 : 4) && 'md:landscape:gap-x-2 md:landscape:[&_[data-testid^=hueco-]]:min-w-[4.5rem] '
         + 'md:landscape:[&_[data-testid^=hueco-]]:px-1 md:landscape:[&_[data-testid^=hueco-]]:text-4xl')}
       data-testid="expresion" data-medida={medida}>
       {grupos.map(g => (
-        <span key={g[0]} className={cn('inline-flex items-center whitespace-nowrap', separacion)}>
+        <span key={g[0]} className={cn('inline-flex items-center whitespace-nowrap', separacion,
+          rotulos && problema.huecos.length >= 3 && 'md:landscape:gap-x-2')}>
           {g.map(i => renderSegmento(problema.segmentos[i], i))}
         </span>
       ))}

@@ -36,8 +36,9 @@ from tests.test_nucleo_practica import Reloj, preparar, respuesta_bien, respuest
 
 SIN_DIAGNOSTICO = ParametrosNucleo(diagnostico_activo=False)
 NUEVAS_8B = ["g2-u01-l03", "g2-u04-l01", "g2-u04-l02", "g2-u04-l03", "g2-u04-l04", "g2-u06-l02", "g2-u09-l02"]
+NUEVAS_8C = ["g2-u05-l01", "g2-u05-l02", "g2-u07-l01", "g2-u07-l02"]
 NUEVAS = sorted(["g2-u01-l01", "g2-u01-l02", "g2-u01-l04", "g2-u01-l05", "g2-u02-l01", "g2-u02-l02", "g2-u02-l03",
-                 *NUEVAS_8B])
+                 *NUEVAS_8B, *NUEVAS_8C])
 
 
 async def saldo(db, est_id) -> int:
@@ -155,18 +156,31 @@ def test_diagnostico_recorre_las_lecciones_nuevas():
     # Sabe la numeración pero no suma llevando
     sabe = {"g2-u01-l01", "g2-u01-l02", "g2-u01-l03", "g2-u01-l04", "g2-u01-l05", "g2-u02-l02", "g2-u04-l04",
             "g2-u06-l02", "g2-u09-l02"}
-    # Con tantas ramas llega al tope de 16 problemas: U1 L3 queda sin decidir y se practica como nueva
+    # Con tantas ramas (y la multiplicación, fase 8c) llega al tope de 16 problemas: lo que queda sin decidir
+    # se practica como nuevo, y nunca da por sabida una que no sabe
     estado, _ = recorrer(lambda lec: lec in sabe, lecciones=NUEVAS, grafo=grafo)
-    assert estado.motivo_fin == alg.FIN_TOPE_PROBLEMAS and sabidas(estado) == sabe - {"g2-u01-l03"}
+    assert estado.motivo_fin == alg.FIN_TOPE_PROBLEMAS
+    assert sabidas(estado) == sabe - {"g2-u01-l03", "g2-u01-l04", "g2-u01-l05", "g2-u02-l02"}
+    assert len(estado.sin_decidir) <= 7
 
 
-def test_diagnostico_de_2_con_repaso_de_1_cabe_en_el_tope():
+def test_diagnostico_de_2_con_repaso_de_1_llega_al_tope():
+    """Con 2.º completo (fase 8c) y además todo 1.º, ni quien lo sabe todo cabe en 16 problemas: quedan sin
+    decidir solo ramas de 1.º que nada de 2.º permite inferir. Con las 18 de 2.º, sí cabe."""
     grafo = _grafo_real()
     todas = sorted(k for k in GENERADORES)
     estado, probadas = recorrer(lambda lec: True, lecciones=todas, grafo=grafo)
-    assert estado.problemas <= ParametrosNucleo().diagnostico_max_problemas
-    assert probadas[0] == "g2-u09-l02"
-    assert estado.motivo_fin == alg.FIN_COMPLETO and sabidas(estado) == set(todas)
+    assert estado.motivo_fin == alg.FIN_TOPE_PROBLEMAS and probadas[0] == "g2-u09-l02"
+    assert set(NUEVAS) <= sabidas(estado)
+    assert estado.sin_decidir and all(k.startswith("g1") for k in estado.sin_decidir)
+    estado, _ = recorrer(lambda lec: True, lecciones=NUEVAS, grafo=grafo)
+    assert estado.motivo_fin == alg.FIN_COMPLETO and estado.problemas == 14
+
+
+def test_segundo_grado_esta_completo():
+    """Las 18 lecciones incluidas de 2.º tienen generador (fase 8c)."""
+    assert NUEVAS == sorted(x.id for x in leer_programa().lecciones if x.incluida and x.grado == 2)
+    assert set(NUEVAS) <= set(GENERADORES) and len(NUEVAS) == 18
 
 
 @pytest.mark.db
@@ -188,7 +202,7 @@ async def test_salon_de_segundo_de_punta_a_punta():
             sabe = ps.leccion_id.startswith("g2-u01")
             r = await serv.responder(est.id, sesion.id, ps.id, respuesta_bien(ps) if sabe else respuesta_mal(ps), 1000)
             assert r["experiencia_ganada"] == 0 and "saldo_ganado" not in r
-        assert vistas <= set(NUEVAS) and any(k.startswith("g2-u02") for k in vistas)
+        assert vistas <= set(NUEVAS) and any(k.startswith("g2-u07") for k in vistas)
         assert await saldo(db, est.id) == 0 and await transacciones(db, est.id) == []      # el diagnóstico no da saldo
 
         # Después practica con problemas de 2.º, siempre con banco

@@ -125,6 +125,11 @@ def test_decisiones_del_archivo_real():
     assert "g2-u01-l03" in programa.leccion("g2-u02-l03").prerrequisitos
     assert programa.leccion("g2-u04-l04").prerrequisitos == ["g1-u05-l02", "g1-u05-l03"]
     assert programa.leccion("g2-u09-l02").prerrequisitos == ["g1-u04-l03", "g2-u01-l02"]
+    # Fase 8c: contar de 2 y de 5 antes de sus tablas; 10 × 10 = 100; quitar un grupo pide prestado (45 − 9)
+    assert programa.leccion("g2-u05-l01").prerrequisitos == ["g1-u07-l01"]
+    assert programa.leccion("g2-u05-l02").prerrequisitos == ["g2-u05-l01", "g1-u04-l03"]
+    assert programa.leccion("g2-u07-l01").prerrequisitos == ["g2-u05-l02", "g2-u01-l01"]
+    assert programa.leccion("g2-u07-l02").prerrequisitos == ["g2-u07-l01", "g2-u04-l01"]
     tiempo = programa.leccion("g3-u07-l03")
     assert tiempo.parcial and "reloj" in tiempo.nota_parcial
     assert programa.leccion("g5-u02-l02").cubierta_por == "sistema_decimales"

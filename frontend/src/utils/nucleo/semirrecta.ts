@@ -114,7 +114,7 @@ export function geometriaSemirrecta(
       x1: xDe(desde),
       x2: xDe(hasta),
       alto: altoArco,
-      conteo: separacion >= MIN_SEPARACION_CONTEO ? String(p.salto * (i + 1)) : null,
+      conteo: separacion >= MIN_SEPARACION_CONTEO ? String(p.conteo === 'saltos' ? i + 1 : p.salto * (i + 1)) : null,
     };
   });
 

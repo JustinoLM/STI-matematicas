@@ -242,7 +242,7 @@ grados:
           - {id: g2-u05-l01, numero: 1, titulo: "Conozcamos la multiplicación",
              caminos: [naturales.multiplicacion], prerrequisitos: [g1-u07-l01]}
           - {id: g2-u05-l02, numero: 2, titulo: "Conozcamos las tablas de multiplicar del 2 al 5",
-             caminos: [naturales.multiplicacion], prerrequisitos: [g2-u05-l01]}
+             caminos: [naturales.multiplicacion], prerrequisitos: [g2-u05-l01, g1-u04-l03]}
 
       - numero: 6
         titulo: "Conozcamos medidas de longitud"
@@ -257,9 +257,9 @@ grados:
         titulo: "Sigamos multiplicando"
         lecciones:
           - {id: g2-u07-l01, numero: 1, titulo: "Conozcamos las tablas de multiplicar del 6, 7, 8, 9 y 10",
-             caminos: [naturales.multiplicacion], prerrequisitos: [g2-u05-l02]}
+             caminos: [naturales.multiplicacion], prerrequisitos: [g2-u05-l02, g2-u01-l01]}
           - {id: g2-u07-l02, numero: 2, titulo: "Utilicemos la multiplicación",
-             caminos: [naturales.multiplicacion], prerrequisitos: [g2-u07-l01]}
+             caminos: [naturales.multiplicacion], prerrequisitos: [g2-u07-l01, g2-u04-l01]}
 
       - numero: 8
         titulo: "Conozcamos formas de medir el tiempo y el dinero"

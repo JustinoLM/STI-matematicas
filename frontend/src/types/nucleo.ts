@@ -75,6 +75,9 @@ export interface PresentacionSemirrecta extends SemirrectaBase {
   salto: number;
   saltos: number;
   sentido: 'derecha' | 'izquierda';
+  /** 'saltos' (multiplicación, fase 8c): sobre cada salto va cuántos van y no lo que se lleva avanzado, que
+   * partiendo del 0 sería el resultado */
+  conteo?: 'saltos';
   /** Solo cuando el ejercicio es anotar la operación que muestran los saltos */
   llegada?: number;
 }
@@ -130,9 +133,40 @@ export interface PresentacionCinta {
   partes: (number | null)[];
 }
 
+/** Texto debajo de un hueco: "en cada grupo", "grupos" (fase 8c). Por id de hueco. */
+export type Rotulos = Record<string, string>;
+
+/** Grupos iguales en recipientes (multiplicación, fase 8c): en cada grupo × grupos */
+export interface PresentacionGrupos {
+  tipo: 'grupos';
+  en_cada: number;
+  grupos: number;
+  rotulos?: Rotulos;
+}
+
+/** Arreglo de filas y columnas; cada columna es un grupo. Dos partes si se separa para sumar. */
+export interface PresentacionArreglo {
+  tipo: 'arreglo';
+  partes: { en_cada: number; grupos: number }[];
+}
+
+/** Una longitud repetida: `veces` pedazos de `medida` */
+export interface PresentacionTira {
+  tipo: 'tira';
+  medida: number;
+  unidad: string;
+  veces: number;
+}
+
+/** Plantear la multiplicación del enunciado: solo rótulos, sin dibujo */
+export interface PresentacionPlanteo {
+  tipo: 'planteo';
+  rotulos: Rotulos;
+}
+
 export type Presentacion =
   | PresentacionSemirrecta | PresentacionSemirrectaPuntos | PresentacionConteo | PresentacionBloques | PresentacionColumnas
-  | PresentacionCinta;
+  | PresentacionCinta | PresentacionGrupos | PresentacionArreglo | PresentacionTira | PresentacionPlanteo;
 
 export interface ProblemaExpresion extends ProblemaBase {
   forma: 'expresion';
