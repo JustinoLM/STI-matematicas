@@ -55,14 +55,14 @@ export default function TeacherDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center gap-4 justify-between">
         <div>
           <h1 className="text-3xl font-bold">Dashboard del Profesor</h1>
           <p className="text-muted-foreground">
             Resumen de tus salones y estudiantes de este año
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link to="/teacher/salones">
             <Button>
               <Plus className="mr-2 h-4 w-4" />
