@@ -35,6 +35,20 @@ describe('PanelLeccion', () => {
     });
   });
 
+  it('si el signo o los dibujos no aplican, lo dice en vez de mostrar opciones sin efecto', () => {
+    montarPanel(leccion('g2-u05-l01', { habilitada: true, aplica_signo: false, aplica_iconos: false }));
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getAllByText(/^No aplica:/)).toHaveLength(2);
+    expect(screen.getByLabelText('Pista 3: casi la respuesta')).toBeEnabled();
+  });
+
+  it('solo quita la opción que no aplica', () => {
+    montarPanel(leccion('g1-u05-l05', { habilitada: true, aplica_iconos: false }));
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getByLabelText('Siempre visible')).toBeEnabled();
+    expect(screen.getAllByText(/^No aplica:/)).toHaveLength(1);
+  });
+
   it('con 3 prioritarias desactiva la casilla y explica cuáles son', () => {
     const cat = catalogoBase();
     for (const l of [cat[1], cat[5]]) l.prioritaria = true;

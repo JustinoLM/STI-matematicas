@@ -36,7 +36,7 @@ from app.models.user import Estudiante
 from app.nucleo.modos import Modo
 from app.nucleo.parametros import ParametrosNucleo, cargar_parametros
 from app.nucleo.prerrequisitos import camino_de_ciclo
-from app.nucleo.registro import tiene_generador
+from app.nucleo.registro import opciones_que_aplican, tiene_generador
 from app.nucleo.servicios.grafo import ediciones_del_anio, prerrequisitos_efectivos
 from app.services.curriculo_service import listar_lecciones
 from app.services.school_service import Conflicto, NoEncontrado, SchoolService
@@ -203,6 +203,7 @@ class ServicioHabilitacion:
                 "prerrequisitos": sorted(efectivos.get(lec["id"], ()), key=lambda i: orden.get(i, 0)),
                 "prerrequisitos_editados": lec["id"] in editadas,
                 "tiene_generador": tiene_generador(lec["id"]),
+                **opciones_que_aplican(lec["id"]),
                 "habilitada": bool(h and h.habilitada),
                 "signo": h.signo if h else Modo.SIEMPRE.value,
                 "iconos": h.iconos if h else Modo.SIEMPRE.value,

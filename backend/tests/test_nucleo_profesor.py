@@ -98,6 +98,7 @@ async def test_catalogo_del_salon():
         assert (l01["habilitada"], l01["signo"], l01["iconos"], l01["prioritaria"]) == (True, "azar", "nunca", True)
         assert l01["pistas"] == {"1": True, "2": True, "3": False}
         assert l01["tiene_generador"] and l01["unidad_numero"] == 3
+        assert l01["aplica_signo"] and l01["aplica_iconos"]
         l02 = catalogo[L02]
         assert (l02["habilitada"], l02["prerrequisitos"], l02["prerrequisitos_editados"]) == (False, [L01], False)
         assert not catalogo["g1-u01-l01"]["incluida"]

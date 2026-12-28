@@ -51,6 +51,11 @@ function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda: string; c
   );
 }
 
+/** En vez de una opción que no cambiaría nada en la práctica */
+const NoAplica = ({ children }: { children: React.ReactNode }) => (
+  <p className="rounded-md bg-muted px-3 py-2 text-sm">{children}</p>
+);
+
 function GrupoModo({ nombre, valor, opciones, onChange, deshabilitado }: {
   nombre: string; valor: ModoLeccion; opciones: { valor: ModoLeccion; texto: string }[];
   onChange: (m: ModoLeccion) => void; deshabilitado: boolean;
@@ -137,15 +142,19 @@ export function PanelLeccion({ leccion, catalogo, soloLectura, onGuardar, onRest
       </div>
 
       <Seccion titulo="Signo de la operación"
-        ayuda="Con el signo oculto, el estudiante debe reconocer si el problema es de sumar o de restar y elegir el signo.">
-        <GrupoModo nombre="signo" valor={config.signo} opciones={OPCIONES_SIGNO} deshabilitado={!configurable}
-          onChange={(signo) => setConfig({ ...config, signo })} />
+        ayuda="Con el signo oculto, el estudiante debe reconocer qué operación es (sumar, restar o multiplicar) y elegir el signo.">
+        {leccion.aplica_signo ? (
+          <GrupoModo nombre="signo" valor={config.signo} opciones={OPCIONES_SIGNO} deshabilitado={!configurable}
+            onChange={(signo) => setConfig({ ...config, signo })} />
+        ) : <NoAplica>No aplica: en esta lección no hay un signo que se pueda ocultar.</NoAplica>}
       </Seccion>
 
       <Seccion titulo="Dibujos para contar"
         ayuda="Los dibujos (manzanas, estrellas…) ayudan a contar. Sin ellos, el estudiante calcula solo con los números.">
-        <GrupoModo nombre="iconos" valor={config.iconos} opciones={OPCIONES_ICONOS} deshabilitado={!configurable}
-          onChange={(iconos) => setConfig({ ...config, iconos })} />
+        {leccion.aplica_iconos ? (
+          <GrupoModo nombre="iconos" valor={config.iconos} opciones={OPCIONES_ICONOS} deshabilitado={!configurable}
+            onChange={(iconos) => setConfig({ ...config, iconos })} />
+        ) : <NoAplica>No aplica: esta lección no tiene dibujos que se puedan poner o quitar.</NoAplica>}
       </Seccion>
 
       <Seccion titulo="Pistas que puede pedir"

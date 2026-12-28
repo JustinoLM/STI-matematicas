@@ -69,6 +69,8 @@ class LeccionSalonOut(BaseModel):
     prerrequisitos_programa: list[str]     # los del currículo
     prerrequisitos_editados: bool
     tiene_generador: bool
+    aplica_signo: bool = Field(True, description="Falso si en la lección no se puede ocultar el signo")
+    aplica_iconos: bool = Field(True, description="Falso si en la lección no se pueden quitar los dibujos")
     habilitada: bool
     signo: Modo
     iconos: Modo

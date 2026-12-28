@@ -365,6 +365,9 @@ export interface LeccionSalon {
   prerrequisitos_programa: string[];
   prerrequisitos_editados: boolean;
   tiene_generador: boolean;
+  /** Falso si en esta lección elegir el signo o los dibujos no cambia nada */
+  aplica_signo: boolean;
+  aplica_iconos: boolean;
   habilitada: boolean;
   signo: ModoLeccion;
   iconos: ModoLeccion;

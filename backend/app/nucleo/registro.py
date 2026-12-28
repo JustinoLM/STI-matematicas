@@ -108,3 +108,10 @@ def obtener_generador(leccion_id: str) -> GeneradorLeccion:
 
 def tiene_generador(leccion_id: str) -> bool:
     return leccion_id in GENERADORES
+
+
+def opciones_que_aplican(leccion_id: str) -> dict[str, bool]:
+    """¿Cambia algo que el profesor elija el signo o los dibujos? Sin generador todavía no se sabe: sí."""
+    gen = GENERADORES.get(leccion_id)
+    return {"aplica_signo": gen is None or gen.admite_signo_oculto,
+            "aplica_iconos": gen is None or gen.admite_iconos}

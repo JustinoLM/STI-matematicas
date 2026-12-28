@@ -432,7 +432,9 @@ el plan.
     "Sin ejercicios todavía", "Se practica en decimales", "Prerrequisitos cambiados"); las
     excluidas aparecen sin interruptor y con el motivo.
   - **Panel de cada lección:** signo, dibujos para contar, pistas por nivel, prioridad y
-    prerrequisitos de este año, explicados en lenguaje de docente.
+    prerrequisitos de este año, explicados en lenguaje de docente. Si en la lección no se puede ocultar el
+    signo o no hay dibujos que quitar, dice "No aplica" en vez de mostrar opciones sin efecto (`aplica_signo`
+    y `aplica_iconos` en el catálogo, que salen del generador; en 21 de las 39 lecciones falta al menos una).
   - **Asignaciones** (pestaña que en la fase 6a se llamaba "Por estudiante"): asignar una lección
     (solo las que tienen ejercicios), cerrarla a mano, ver las cerradas recientemente y "Siempre
     con opciones" (el banco forzado).
@@ -761,8 +763,8 @@ núcleo; en decimales todo sigue igual.
   que los números están dentro del rango de la lección.
 - **Por regla de negocio:** pruebas unitarias del dominio, el reparto, la extensión, el refuerzo y
   el cierre automático de la asignación individual.
-- **Estado tras la fase 8d:** 1069 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
-  las pruebas, de la integración continua y de las dependencias), y 314 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
+- **Estado tras la fase 8d:** 1109 pruebas de backend, **solo en PostgreSQL** (SQLite se quitó de
+  las pruebas, de la integración continua y de las dependencias), y 316 de frontend. Una prueba parametrizada recorre los 21 generadores de 1.º con muchos
   problemas aleatorios en cerca de 1,4 s. La cantidad y el teclado ya se prueban
   completos con las longitudes (2.º U6 L2); la fracción solo tiene pruebas de Vitest hasta que un
   generador la produzca. El

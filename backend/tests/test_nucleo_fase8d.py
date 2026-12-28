@@ -9,6 +9,7 @@ Pistas en pantalla y sumas entre las multiplicaciones con el signo oculto (fase 
 """
 
 import asyncio
+import json
 import random
 import re
 from collections import Counter
@@ -22,7 +23,7 @@ from app.models.nucleo import NucleoEvento, NucleoProblemaSesion
 from app.models.user import Estudiante
 from app.nucleo.equilibrio import Recientes
 from app.nucleo.lecciones.naturales import formas_multiplicacion as fm
-from app.nucleo.modos import Modo, ModosProblema
+from app.nucleo.modos import ConfigModosLeccion, Modo, ModosProblema, resolver_modos
 from app.nucleo.parametros import ParametrosNucleo
 from app.nucleo.problema import (
     HuecoCantidad,
@@ -34,7 +35,7 @@ from app.nucleo.problema import (
     problema_desde_dict,
     solucion,
 )
-from app.nucleo.registro import GENERADORES, obtener_generador
+from app.nucleo.registro import GENERADORES, obtener_generador, opciones_que_aplican
 from app.nucleo.servicios import Prohibido, SaldoInsuficiente
 from app.nucleo.servicios.habilitacion import ServicioHabilitacion
 from app.nucleo.servicios.practica import ServicioPractica
@@ -322,6 +323,33 @@ def test_un_paso_no_se_dice(leccion_id, datos, nivel, no_dice):
     p = next(p for p in problemas(leccion_id, 5000) if p.datos["forma"] == "pasos" and p.modos.mostrar_signo)
     p.datos = datos
     assert no_dice not in re.findall(r"\d+", gen.texto_pista(p, nivel))
+
+
+def test_las_centenas_exactas_no_se_dictan():
+    """200 con dos placas: antes la pista 3 decía "la cifra es 2… ahí se escribe 0"."""
+    vistas = set()
+    for leccion_id in ("g2-u01-l01", "g2-u01-l02"):
+        gen = obtener_generador(leccion_id)
+        for p in problemas(leccion_id, 3000):
+            if p.datos["forma"] in ("bloques", "nombre", "componer_centenas") and p.datos["n"] % 100 == 0:
+                vistas.add(p.datos["forma"])
+                assert not re.search(r"\bcentenas es \d|se escribe 0", gen.texto_pista(p, 3))
+    assert {"bloques", "nombre"} <= vistas
+
+
+@pytest.mark.parametrize("leccion_id", list(GENERADORES))
+def test_las_opciones_que_no_aplican_no_cambian_la_practica(leccion_id):
+    """Lo que el panel del profesor ofrece es lo que de verdad cambia los problemas."""
+    gen = obtener_generador(leccion_id)
+    aplica = opciones_que_aplican(leccion_id)
+    for campo, clave in (("signo", "aplica_signo"), ("iconos", "aplica_iconos")):
+        modos = [resolver_modos(ConfigModosLeccion(**{campo: m}), grado_estudiante=1, banco_forzado=False,
+                                admite_signo_oculto=gen.admite_signo_oculto, admite_iconos=gen.admite_iconos,
+                                banco_en_grados_intermedios=True, parametros=ParametrosNucleo(),
+                                rng=random.Random(1)) for m in (Modo.SIEMPRE, Modo.NUNCA)]
+        distintos = any(len({json.dumps({**problema_a_dict(gen.crear(random.Random(k), m)), "modos": None})
+                             for m in modos}) == 2 for k in range(60))
+        assert distintos == aplica[clave], (campo, aplica)
 
 
 def test_sumar_o_quitar_0_y_distancias_largas():

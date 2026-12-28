@@ -39,9 +39,10 @@ def _lugares(n: int) -> str:
 
 
 def _escribir(n: int) -> str:
-    c, d, u = cifras(n)
+    _, d, u = cifras(n)
     if d == u == 0:
-        return f"La cifra de las centenas es {c}. No hay decenas ni unidades: ahí se escribe 0."
+        # Decir la cifra y los ceros sería dar el número entero
+        return "Solo hay centenas. ¿Qué cifra se escribe en las decenas y en las unidades cuando no hay ninguna?"
     if d == 0 or u == 0:
         cuales = "decenas sueltas" if d == 0 else "unidades sueltas"
         return f"Son {_partes(n)}. No hay {cuales}: ahí se escribe 0."

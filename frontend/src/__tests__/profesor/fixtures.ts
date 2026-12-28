@@ -9,7 +9,7 @@ export function leccion(id: string, extra: Partial<LeccionSalon> = {}): LeccionS
     incluida: true, motivo_exclusion: null, parcial: false, nota_parcial: null,
     presentacion_especial: null, cubierta_por: null, caminos: ['naturales.suma'],
     prerrequisitos: [], prerrequisitos_programa: [], prerrequisitos_editados: false,
-    tiene_generador: true, habilitada: false, signo: 'siempre', iconos: 'siempre',
+    tiene_generador: true, aplica_signo: true, aplica_iconos: true, habilitada: false, signo: 'siempre', iconos: 'siempre',
     pistas: { 1: true, 2: true, 3: true }, prioritaria: false, ajuste_manual: false, plan_trimestres: [], ...extra,
   };
 }

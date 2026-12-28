@@ -41,6 +41,9 @@ describe('lógica del catálogo', () => {
   it('resume la configuración y describe las insignias en lenguaje de docente', () => {
     expect(resumenConfig(leccion('g1-u03-l01', { signo: 'azar', iconos: 'nunca', pistas: { 1: true, 2: true, 3: false } })))
       .toBe('Signo a veces oculto · Sin dibujos · Sin pista 3');
+    // Lo que quedó guardado de una opción sin efecto no se anuncia
+    expect(resumenConfig(leccion('g2-u05-l01', { signo: 'nunca', iconos: 'nunca', aplica_signo: false, aplica_iconos: false })))
+      .toBe('');
     expect(resumenConfig(leccion('g1-u03-l01'))).toBe('');
     const [, , , , parcial, sinGen, decimales] = catalogoBase();
     expect(insignias(parcial).map((i) => i.texto)).toEqual(['Parcial']);

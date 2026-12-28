@@ -91,8 +91,8 @@ export const TEXTO_MODO: Record<'signo' | 'iconos', Record<ModoLeccion, string>>
 /** Resumen corto de la configuración, para la fila del catálogo */
 export function resumenConfig(l: LeccionSalon): string {
   const partes: string[] = [];
-  if (l.signo !== 'siempre') partes.push(TEXTO_MODO.signo[l.signo]);
-  if (l.iconos !== 'siempre') partes.push(TEXTO_MODO.iconos[l.iconos]);
+  if (l.aplica_signo && l.signo !== 'siempre') partes.push(TEXTO_MODO.signo[l.signo]);
+  if (l.aplica_iconos && l.iconos !== 'siempre') partes.push(TEXTO_MODO.iconos[l.iconos]);
   const sinPistas = (['1', '2', '3'] as const).filter((n) => !l.pistas[n]);
   if (sinPistas.length === 3) partes.push('Sin pistas');
   else if (sinPistas.length) partes.push(`Sin pista ${sinPistas.join(' y ')}`);
